@@ -7,7 +7,7 @@
 
   const TABLAS = ['perfiles', 'academia', 'configuracion', 'categorias', 'metodos_pago', 'conceptos_pago', 'temas',
     'atletas', 'atletas_salud', 'atletas_pausas', 'atletas_duplicados', 'auditoria', 'copias'];
-  const PK = { configuracion: 'clave' };
+  const PK = { configuracion: 'clave', atletas_salud: 'atleta_id' };
   const OP_DEFECTO = { perfiles: 'patch', auditoria: 'insert' };
 
   const CLAVE_DATOS = 'acx_data';
@@ -256,7 +256,7 @@
     const k = pk(tabla);
     if (op === 'delete') {
       const val = row[k];
-      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(val) : '?id=eq.' + encodeURIComponent(val);
+      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(val) : '?' + k + '=eq.' + encodeURIComponent(val);
       await rest('/rest/v1/' + tabla + filtro, { method: 'DELETE', prefer: 'return=minimal' });
       return;
     }
@@ -267,7 +267,7 @@
       return;
     }
     if (op === 'patch') {
-      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(row[k]) : '?id=eq.' + encodeURIComponent(row[k]);
+      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(row[k]) : '?' + k + '=eq.' + encodeURIComponent(row[k]);
       await rest('/rest/v1/' + tabla + filtro, { method: 'PATCH', body: row, prefer: 'return=minimal' });
       return;
     }
