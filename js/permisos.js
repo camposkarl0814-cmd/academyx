@@ -11,15 +11,18 @@
 
   // Módulos visibles según el rol
   const MODULOS = {
-    // nombre: { admin: true, entrenador: true/false }
     panel: { admin: true, entrenador: true },
     atletas: { admin: true, entrenador: true },
     cobrar: { admin: true, entrenador: false },
+    cuotas: { admin: true, entrenador: false },
+    recibos: { admin: true, entrenador: false },
+    becas: { admin: true, entrenador: false },
+    recordatorios: { admin: true, entrenador: false },
     deportivo: { admin: true, entrenador: true },
     mas: { admin: true, entrenador: true },
     usuarios: { admin: true, entrenador: false },
     configuracion: { admin: true, entrenador: false },
-    apariencia: { admin: true, entrenador: true }, // el entrenador solo puede cambiar su propia cuenta
+    apariencia: { admin: true, entrenador: true },
     auditoria: { admin: true, entrenador: false },
     copias: { admin: true, entrenador: false },
     miCuenta: { admin: true, entrenador: true }
@@ -31,14 +34,12 @@
     if (!m) return esAdmin();
     if (esAdmin()) return !!m.admin;
     if (esEntrenador()) return !!m.entrenador;
-    return false; // Padre/Tutor: preparado, no activo
+    return false;
   }
 
-  // Datos sensibles: solo administradores
   function puedeVerSensibles() { return esAdmin(); }
   function puedeVerDinero() { return esAdmin(); }
 
-  // Redirige si el rol no tiene acceso a la pantalla actual
   function exigir(modulo) {
     if (!puede(modulo)) {
       const destino = esEntrenador() ? 'panel.html' : 'entrar.html';
@@ -48,7 +49,6 @@
     return true;
   }
 
-  // ¿Puede este usuario ver los datos de esta atleta?
   function puedeVerAtleta(atleta) {
     if (esAdmin()) return true;
     if (!esEntrenador() || !atleta) return false;
