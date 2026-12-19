@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Más · AcademyX</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/panel.css">
+</head>
+<body>
+  <div id="layout"><main id="contenido">
+    <div class="pagina-cabecera"><div><h1>Más</h1><p>Todo lo demás: finanzas, programas, deportivo y administración.</p></div></div>
+    <div id="mas-contenido"></div>
+  </main></div>
+  <script src="js/config.js"></script>
+  <script src="js/componentes.js"></script>
+  <script src="js/offline.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/permisos.js"></script>
+  <script src="js/validaciones.js"></script>
+  <script src="js/busqueda.js"></script>
+  <script src="js/auditoria.js"></script>
+  <script>
+    window.ACX_PAGINA = { protegida: true, modulo: 'mas', titulo: 'Más', iniciar: async function () {
+      var U = ACX.ui, admin = ACX.permisos.esAdmin(), cont = U.qs('#mas-contenido');
+      function sec(titulo, items) {
+        return '<div class="mas-seccion" ' + (titulo === 'Deportivo' ? 'id="deportivo"' : '') + '><h3>' + U.esc(titulo) + '</h3><div class="mas-enlaces">' + items.map(function (it) {
+          if (it.pronto) return '<span class="mas-enlace deshabilitado"><span class="ico">' + it.ico + '</span>' + U.esc(it.texto) + ' <small>· pronto</small></span>';
+          return '<a class="mas-enlace" href="' + it.href + '"><span class="ico">' + it.ico + '</span>' + U.esc(it.texto) + '</a>';
+        }).join('') + '</div></div>';
+      }
+      var html = '';
+      if (admin) {
+        html += sec('Finanzas', [
+          { texto: 'Cobrar', ico: '＄', href: 'cobrar.html' },
+          { texto: 'Cuotas', ico: '▤', pronto: true }, { texto: 'Recibos', ico: '▧', pronto: true }, { texto: 'Becas', ico: '✦', pronto: true },
+          { texto: 'Recordatorios', ico: '✉', pronto: true }, { texto: 'Gastos', ico: '▽', pronto: true }, { texto: 'Otros ingresos', ico: '△', pronto: true },
+          { texto: 'Presupuesto', ico: '▦', pronto: true }, { texto: 'Fondo de emergencia', ico: '◈', pronto: true }, { texto: 'Cierre mensual', ico: '✓', pronto: true }
+        ]);
+        html += sec('Programas', [
+          { texto: 'Eventos', ico: '✧', pronto: true }, { texto: 'Patrocinadores', ico: '❖', pronto: true }, { texto: 'Viajes', ico: '➤', pronto: true },
+          { texto: 'Summer Camp', ico: '☀', pronto: true }, { texto: 'Personal', ico: '♟', pronto: true }, { texto: 'Implementos', ico: '⬢', pronto: true }
+        ]);
+      }
+      html += sec('Deportivo', [
+        { texto: 'Temporada', ico: '◈', pronto: true }, { texto: 'Entrenamientos', ico: '▦', pronto: true }, { texto: 'Asistencia', ico: '✓', pronto: true },
+        { texto: 'Evaluaciones', ico: '✎', pronto: true }, { texto: 'Partidos', ico: '⚑', pronto: true }, { texto: 'Estadísticas', ico: '▥', pronto: true }, { texto: 'Revisión', ico: '≡', pronto: true }
+      ]);
+      html += sec('Administración', (admin ? [
+        { texto: 'Usuarios', ico: '⚇', href: 'usuarios.html' }, { texto: 'Configuración', ico: '⚙', href: 'configuracion.html' },
+        { texto: 'Auditoría', ico: '≡', href: 'auditoria.html' }, { texto: 'Copias de seguridad', ico: '⎙', href: 'copias.html' }
+      ] : []).concat([{ texto: 'Mi cuenta', ico: '◉', href: 'mi-cuenta.html' }, { texto: 'Apariencia', ico: '◐', href: 'apariencia.html' }]));
+      html += '<div class="alerta alerta-info mt-2">Las secciones marcadas "pronto" se construyen en las etapas 2 (Finanzas), 3 (Programas) y 4 (Deportivo).</div>';
+      cont.innerHTML = html;
+    } };
+  </script>
+  <script src="js/app.js"></script>
+</body>
+</html>

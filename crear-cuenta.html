@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crear cuenta · AcademyX</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon.ico" sizes="any">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/componentes.css">
+</head>
+<body>
+  <main class="acceso">
+    <a href="index.html"><img class="logo-v logo-blanco" src="img/logos/vertical-blanco.svg" alt="AcademyX"></a>
+    <div class="acceso-caja">
+      <h2 class="texto-centro">Crear cuenta de administrador</h2>
+      <p class="texto-centro pequeno mb-2">Primer uso: esta cuenta será la administradora principal. Después podrás crear más usuarios y entrenadores.</p>
+      <div id="ya-existe" class="alerta alerta-info oculto">Ya existe un administrador. <a href="entrar.html">Inicia sesión aquí</a>.</div>
+      <form id="form-registro" class="oculto">
+        <div class="campo-grupo"><label for="nombre">Nombre completo *</label><input class="campo" id="nombre" required autocomplete="name"></div>
+        <div class="campo-grupo"><label for="correo">Correo electrónico *</label><input class="campo" id="correo" type="email" required autocomplete="email"></div>
+        <div class="campo-grupo"><label for="usuario">Nombre de usuario *</label><input class="campo" id="usuario" required autocapitalize="none" autocomplete="off" placeholder="letras, números, punto o guion"></div>
+        <div class="campo-grupo"><label for="password">Contraseña * (mínimo 6 caracteres)</label>
+          <div class="campo-con-boton"><input class="campo" id="password" type="password" required autocomplete="new-password"><button type="button" class="ver" id="ver1">👁</button></div></div>
+        <div class="campo-grupo"><label for="password2">Repetir contraseña *</label><input class="campo" id="password2" type="password" required autocomplete="new-password"></div>
+        <label class="check mb-2"><input type="checkbox" id="terminos" required> Acepto usar la app de forma responsable y proteger mis datos de acceso.</label>
+        <div id="reg-error" class="alerta alerta-peligro oculto"></div>
+        <button class="btn btn-primario btn-bloque" id="btn-crear" type="submit">Crear cuenta y continuar</button>
+      </form>
+      <p class="texto-centro mt-2 pequeno"><a href="entrar.html">Ya tengo cuenta · Iniciar sesión</a></p>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/componentes.js"></script>
+  <script src="js/offline.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      var form = document.getElementById('form-registro'), err = document.getElementById('reg-error');
+      ACX.auth.hayAdmin().then(function (hay) {
+        if (hay) document.getElementById('ya-existe').classList.remove('oculto');
+        else form.classList.remove('oculto');
+      }).catch(function () { form.classList.remove('oculto'); });
+      document.getElementById('ver1').addEventListener('click', function () { var p = document.getElementById('password'); p.type = p.type === 'password' ? 'text' : 'password'; });
+      function falla(m) { err.textContent = m; err.classList.remove('oculto'); }
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        err.classList.add('oculto');
+        var nombre = document.getElementById('nombre').value.trim(), correo = document.getElementById('correo').value.trim().toLowerCase();
+        var usuario = document.getElementById('usuario').value.trim().toLowerCase();
+        var p1 = document.getElementById('password').value, p2 = document.getElementById('password2').value;
+        if (!nombre) return falla('Escribe tu nombre completo.');
+        if (!ACX.val.esCorreo(correo)) return falla('El correo no es válido.');
+        if (!/^[a-z0-9._-]{3,}$/.test(usuario)) return falla('Usuario: mínimo 3 caracteres, sin espacios (letras, números, punto o guion).');
+        if (p1.length < 6) return falla('La contraseña debe tener al menos 6 caracteres.');
+        if (p1 !== p2) return falla('Las contraseñas no coinciden.');
+        var btn = document.getElementById('btn-crear'); btn.disabled = true; btn.textContent = 'Creando cuenta…';
+        try {
+          await ACX.auth.registrarPrimerAdmin({ nombre: nombre, correo: correo, usuario: usuario, password: p1 });
+          location.href = 'configurar-perfil.html';
+        } catch (ex) {
+          falla(ex.message || 'No se pudo crear la cuenta.'); btn.disabled = false; btn.textContent = 'Crear cuenta y continuar';
+          ACX.auth.hayAdmin().then(function (hay) { if (hay) { document.getElementById('ya-existe').classList.remove('oculto'); form.classList.add('oculto'); } }).catch(function () {});
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

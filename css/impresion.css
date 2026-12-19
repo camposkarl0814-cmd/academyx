@@ -1,0 +1,27 @@
+/* AcademyX · Cómo se ven los recibos, fichas y reportes al imprimir o guardar en PDF */
+@media print {
+  :root { --fondo: #FFFFFF; --tarjeta: #FFFFFF; --texto: #000000; --principal: #000000; --secundario: #444444; }
+  body { background: #FFFFFF !important; color: #000000 !important; }
+  body::before, #topbar, #sidebar, #bottomnav, .toasts, .no-imprimir, .btn, .modal-fondo .modal-cabecera .btn { display: none !important; }
+  #layout { display: block !important; }
+  #contenido { padding: 0 !important; max-width: none !important; }
+  .tarjeta, .fila-item, .modal { box-shadow: none !important; border: 1px solid #CCCCCC !important; break-inside: avoid; }
+  .tabla th, .tabla td { color: #000 !important; }
+  a { color: #000 !important; text-decoration: none !important; }
+  .impresion-solo { display: block !important; }
+  @page { margin: 14mm; }
+}
+.impresion-solo { display: none; }
+
+/* Ficha imprimible */
+.ficha-impresion { background: #fff; color: #000; padding: 28px; border-radius: 12px; }
+.ficha-impresion .encabezado { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px; }
+.ficha-impresion .encabezado img { height: 44px; }
+.ficha-impresion h2 { margin: 0; font-size: 1.2rem; }
+.ficha-impresion table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: .86rem; }
+.ficha-impresion td, .ficha-impresion th { border: 1px solid #bbb; padding: 6px 8px; text-align: left; vertical-align: top; }
+.ficha-impresion th { background: #f0f0f0; width: 32%; }
+@media print {
+  .ficha-impresion { padding: 0; }
+  .ficha-impresion .encabezado img { filter: invert(1); }
+}
