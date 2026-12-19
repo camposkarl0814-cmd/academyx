@@ -86,8 +86,8 @@
     put(nombre, row, op) {
       asegurarDatos();
       const ahora = new Date().toISOString();
-      if (!row.creado_el) row.creado_el = ahora;
-      row.actualizado_el = ahora;
+      if (!row.creado_el && nombre !== 'configuracion') row.creado_el = ahora;
+      if (nombre !== 'auditoria') row.actualizado_el = ahora;
       const k = pk(nombre);
       if (!row[k]) row[k] = U.uuid();
       const lista = datos[nombre];
@@ -140,7 +140,6 @@
       return r.valor === undefined ? def : r.valor;
     },
     setConfig(clave, valor) {
-      const anterior = store.get('configuracion', clave);
       return store.put('configuracion', {
         clave, valor,
         actualizado_por: ACX.auth && ACX.auth.perfil() ? ACX.auth.perfil().id : null,
@@ -200,7 +199,6 @@
       // Recargar cola por si cambió en otra pestaña
       reiniciarMemoria();
       estadoSync.estado = 'sync'; emitir();
-      let huboError = false;
       try {
         // 1) Enviar cambios pendientes
         while (cola.length) {
@@ -216,24 +214,45 @@
         if (!silencioso) U.toast('Sincronizado con la nube');
         return true;
       } catch (err) {
-        huboError = true;
         estadoSync.estado = 'error'; guardarJSON(CLAVE_SYNC, estadoSync);
         console.warn('Error de sincronización', err);
         if (!silencioso) U.toast('No se pudo sincronizar: ' + (err.message || 'error de conexión'), 'error');
         return false;
       } finally {
         sincronizando = false;
-        if (huboError && estadoSync.estado === 'error' && enLinea() && cola.length === 0) {
-          // sin cola: un error de red deja el estado pendiente de reintento
-        }
         emitir();
       }
     },
     estado: info
   };
 
+  // Columnas reales de cada tabla (evita enviar columnas que no existen)
+  const COLUMNAS = {
+    perfiles: ['id', 'nombre', 'correo', 'usuario', 'rol', 'categorias', 'activo', 'telefono', 'foto', 'tema_personal', 'ultimo_acceso', 'creado_el', 'actualizado_el'],
+    academia: ['id', 'nombre', 'logo_url', 'ubicacion', 'telefono', 'correo', 'moneda', 'idioma', 'zona_horaria', 'creado_el', 'actualizado_el'],
+    configuracion: ['clave', 'valor', 'actualizado_por', 'actualizado_el'],
+    categorias: ['id', 'nombre', 'edad_min', 'edad_max', 'orden', 'activo', 'creado_el', 'actualizado_el'],
+    metodos_pago: ['id', 'nombre', 'orden', 'activo', 'creado_el', 'actualizado_el'],
+    conceptos_pago: ['id', 'nombre', 'monto', 'orden', 'activo', 'creado_el', 'actualizado_el'],
+    temas: ['id', 'nombre', 'colores', 'alcance', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    atletas: ['id', 'codigo', 'nombres', 'apellidos', 'genero', 'fecha_nacimiento', 'telefono', 'residencia', 'fecha_ingreso', 'estado', 'categoria_id', 'categoria_manual', 'categoria_automatica', 'categoria_motivo', 'categoria_autorizo', 'categoria_fecha', 'tipo_cuota', 'nombre_padre', 'telefono_padre', 'nombre_madre', 'telefono_madre', 'nombre_tutor', 'telefono_tutor', 'contacto_cobro', 'contacto_cobro_nombre', 'contacto_cobro_telefono', 'sueter_nombre', 'talla', 'dorsal', 'sueter_pagado', 'sueter_precio', 'restriccion_lesion', 'observaciones', 'foto', 'creado_por', 'creado_por_nombre', 'actualizado_por', 'actualizado_por_nombre', 'creado_el', 'actualizado_el'],
+    atletas_salud: ['atleta_id', 'cedula', 'tipo_sangre', 'enfermedad', 'operacion', 'seguro_vida', 'talla', 'notas', 'actualizado_por_nombre', 'actualizado_el'],
+    atletas_pausas: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'tipo', 'desde', 'hasta', 'motivo', 'autorizo', 'revisado', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    atletas_duplicados: ['id', 'atleta_a', 'atleta_b', 'estado', 'nota', 'decidido_por_nombre', 'creado_el', 'actualizado_el'],
+    auditoria: ['id', 'fecha', 'usuario_id', 'usuario_nombre', 'modulo', 'registro_id', 'accion', 'detalle', 'valor_anterior', 'valor_nuevo', 'motivo', 'autorizo', 'sensible'],
+    copias: ['id', 'fecha', 'tipo', 'formato', 'tamanio', 'quien', 'notas', 'creado_el']
+  };
+  function limpiarFila(tabla, row) {
+    const cols = COLUMNAS[tabla];
+    if (!cols) return row;
+    const out = {};
+    cols.forEach((c) => { if (Object.prototype.hasOwnProperty.call(row, c)) out[c] = row[c]; });
+    return out;
+  }
+
   async function enviar(item) {
-    const { tabla, op, row } = item;
+    const { tabla, op } = item;
+    const row = limpiarFila(tabla, item.row);
     const k = pk(tabla);
     if (op === 'delete') {
       const val = row[k];
@@ -249,17 +268,12 @@
     }
     if (op === 'patch') {
       const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(row[k]) : '?id=eq.' + encodeURIComponent(row[k]);
-      const copia = Object.assign({}, row);
-      // No enviar la llave primaria en el cuerpo
-      if (tabla === 'perfiles' && copia.id) copia.id = copia.id;
-      await rest('/rest/v1/' + tabla + filtro, { method: 'PATCH', body: copia, prefer: 'return=minimal' });
+      await rest('/rest/v1/' + tabla + filtro, { method: 'PATCH', body: row, prefer: 'return=minimal' });
       return;
     }
     // upsert
-    const onConflict = k;
-    const copia = Object.assign({}, row);
-    await rest('/rest/v1/' + tabla + '?on_conflict=' + encodeURIComponent(onConflict), {
-      method: 'POST', body: copia, prefer: 'resolution=merge-duplicates,return=minimal'
+    await rest('/rest/v1/' + tabla + '?on_conflict=' + encodeURIComponent(k), {
+      method: 'POST', body: row, prefer: 'resolution=merge-duplicates,return=minimal'
     });
   }
 
@@ -299,7 +313,6 @@
       }
     }
     guardarDatos();
-    // Mantener el perfil propio actualizado
     if (ACX.auth && ACX.auth.perfil) ACX.auth.refrescarPerfilLocal();
   }
 
