@@ -59,9 +59,23 @@
       tarjeta('Copia de seguridad', sinCopia ? 'Pendiente' : 'Al día', sinCopia ? 'Haz una copia pronto' : 'Última hace ' + diasCopia + ' día' + (diasCopia === 1 ? '' : 's')) +
       '</div>';
 
+    const F = ACX.finanzas;
+    let finHTML = '';
+    if (F) {
+      const anioF = F.anioActual();
+      const hoyD = new Date();
+      const cobMes = F.cobradoEnMes(hoyD.getFullYear(), hoyD.getMonth() + 1);
+      const rf = F.resumenGeneral(anioF);
+      finHTML = '<div class="tarjeta"><div class="fila entre envuelve" style="gap:10px"><div><div class="etiqueta">Cobrado este mes</div><h3 class="mt-1">' + U.esc(U.dinero(cobMes)) + '</h3></div><a class="btn btn-primario btn-pequeno" href="cobrar.html?registrar=1">+ Registrar pago</a></div>' +
+        '<div class="mt-2">' +
+        '<div class="dato"><span class="k">Atletas con atraso</span><strong>' + rf.atrasadas + (rf.atrasado > 0 ? ' · ' + U.esc(U.dinero(rf.atrasado)) : '') + '</strong></div>' +
+        '<div class="dato"><span class="k">Bloqueadas por atraso</span><strong>' + rf.bloqueadas + '</strong></div>' +
+        '<div class="dato"><span class="k">Año ' + anioF + ' · Esperado</span><strong>' + U.esc(U.dinero(rf.esperado)) + ' · Cobrado ' + U.esc(U.dinero(rf.cobrado)) + '</strong></div>' +
+        '</div><div class="barra-acciones mt-2"><a class="btn btn-secundario btn-pequeno" href="cuotas.html">Ver cuotas</a><a class="btn btn-secundario btn-pequeno" href="recordatorios.html">Recordatorios</a><a class="btn btn-secundario btn-pequeno" href="becas.html">Becas</a></div></div>';
+    }
     html += '<div class="rejilla rejilla-2 mt-2">' +
       '<div class="tarjeta"><div class="fila entre"><div><div class="etiqueta">Por categoría</div><h3 class="mt-1">Atletas activas</h3></div><a class="btn btn-secundario btn-pequeno" href="atletas.html">Ver atletas</a></div><div class="mt-2">' + catTexto + '</div></div>' +
-      '<div class="tarjeta"><div class="etiqueta">Etapa 2 · Finanzas</div><h3 class="mt-1">Cobros y cuotas</h3><p class="sec">Las tarjetas de dinero, pagos, becas y el fondo llegan en la Etapa 2. La configuración de precios ya está lista en Configuración.</p><a class="btn btn-secundario btn-pequeno" href="configuracion.html">Configurar reglas y precios</a></div>' +
+      finHTML +
       '</div>';
 
     if (sinCopia) {
@@ -70,6 +84,10 @@
 
     html += '<div class="titulo-seccion"><h2>Acciones rápidas</h2></div><div class="rejilla rejilla-4">' +
       '<a class="tarjeta clic plana" href="atletas.html?nueva=1"><strong>+ Nueva atleta</strong></a>' +
+      '<a class="tarjeta clic plana" href="cobrar.html?registrar=1"><strong>＄ Registrar pago</strong></a>' +
+      '<a class="tarjeta clic plana" href="cuotas.html"><strong>▤ Cuotas</strong></a>' +
+      '<a class="tarjeta clic plana" href="recordatorios.html"><strong>✉ Recordatorios</strong></a>' +
+      '<a class="tarjeta clic plana" href="recibos.html"><strong>▧ Recibos</strong></a>' +
       '<a class="tarjeta clic plana" href="usuarios.html"><strong>⚇ Usuarios</strong></a>' +
       '<a class="tarjeta clic plana" href="configuracion.html"><strong>⚙ Configuración</strong></a>' +
       '<a class="tarjeta clic plana" href="copias.html"><strong>⎙ Copia de seguridad</strong></a>' +
