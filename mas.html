@@ -39,8 +39,8 @@
       if (admin) {
         html += sec('Finanzas', [
           { texto: 'Cobrar', ico: '＄', href: 'cobrar.html' },
-          { texto: 'Cuotas', ico: '▤', pronto: true }, { texto: 'Recibos', ico: '▧', pronto: true }, { texto: 'Becas', ico: '✦', pronto: true },
-          { texto: 'Recordatorios', ico: '✉', pronto: true }, { texto: 'Gastos', ico: '▽', pronto: true }, { texto: 'Otros ingresos', ico: '△', pronto: true },
+          { texto: 'Cuotas', ico: '▤', href: 'cuotas.html' }, { texto: 'Recibos', ico: '▧', href: 'recibos.html' }, { texto: 'Becas', ico: '✦', href: 'becas.html' },
+          { texto: 'Recordatorios', ico: '✉', href: 'recordatorios.html' }, { texto: 'Gastos', ico: '▽', pronto: true }, { texto: 'Otros ingresos', ico: '△', pronto: true },
           { texto: 'Presupuesto', ico: '▦', pronto: true }, { texto: 'Fondo de emergencia', ico: '◈', pronto: true }, { texto: 'Cierre mensual', ico: '✓', pronto: true }
         ]);
         html += sec('Programas', [
@@ -56,7 +56,7 @@
         { texto: 'Usuarios', ico: '⚇', href: 'usuarios.html' }, { texto: 'Configuración', ico: '⚙', href: 'configuracion.html' },
         { texto: 'Auditoría', ico: '≡', href: 'auditoria.html' }, { texto: 'Copias de seguridad', ico: '⎙', href: 'copias.html' }
       ] : []).concat([{ texto: 'Mi cuenta', ico: '◉', href: 'mi-cuenta.html' }, { texto: 'Apariencia', ico: '◐', href: 'apariencia.html' }]));
-      html += '<div class="alerta alerta-info mt-2">Las secciones marcadas "pronto" se construyen en las etapas 2 (Finanzas), 3 (Programas) y 4 (Deportivo).</div>';
+      html += '<div class="alerta alerta-info mt-2">Las secciones marcadas "pronto" se construyen en las etapas 3 (Programas) y 4 (Deportivo).</div>';
       cont.innerHTML = html;
     } };
   </script>
