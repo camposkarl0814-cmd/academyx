@@ -17,7 +17,10 @@
     { tabla: 'atletas_pausas', hoja: 'Pausas', cols: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'tipo', 'desde', 'hasta', 'motivo', 'autorizo', 'revisado', 'creado_por', 'creado_por_nombre'], bool: ['revisado'] },
     { tabla: 'atletas_duplicados', hoja: 'Duplicados', cols: ['id', 'atleta_a', 'atleta_b', 'estado', 'nota', 'decidido_por_nombre'] },
     { tabla: 'auditoria', hoja: 'Auditoria', cols: ['id', 'fecha', 'usuario_id', 'usuario_nombre', 'modulo', 'registro_id', 'accion', 'detalle', 'valor_anterior', 'valor_nuevo', 'motivo', 'autorizo', 'sensible'], json: ['valor_anterior', 'valor_nuevo'], bool: ['sensible'] },
-    { tabla: 'copias', hoja: 'Copias', cols: ['id', 'fecha', 'tipo', 'formato', 'tamanio', 'quien', 'notas'], num: ['tamanio'] }
+    { tabla: 'copias', hoja: 'Copias', cols: ['id', 'fecha', 'tipo', 'formato', 'tamanio', 'quien', 'notas'], num: ['tamanio'] },
+    { tabla: 'pagos', hoja: 'Pagos', cols: ['id', 'numero', 'serie', 'es_personalizado', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'concepto', 'periodo', 'anio', 'mes', 'monto', 'metodo', 'fecha', 'recibido_por', 'observaciones', 'estado', 'anulado_motivo', 'anulado_por', 'anulado_el', 'titulo', 'nombre_paga', 'firma', 'creado_por', 'creado_por_nombre'], num: ['anio', 'mes', 'monto'], bool: ['es_personalizado'] },
+    { tabla: 'becas', hoja: 'Becas', cols: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'temporada', 'cubre_mensualidad', 'cubre_anualidad', 'fecha_autorizacion', 'autorizo', 'inicio', 'vencimiento', 'estado', 'motivo_retiro', 'renueva_de', 'observaciones', 'creado_por', 'creado_por_nombre'], num: ['temporada'], bool: ['cubre_mensualidad', 'cubre_anualidad'] },
+    { tabla: 'recordatorios', hoja: 'Recordatorios', cols: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'tipo', 'periodo', 'concepto', 'monto', 'telefono', 'mensaje', 'enviado_el', 'usuario_nombre'], num: ['monto'] }
   ];
 
   function nombreArchivo(prefijo, ext) {
@@ -160,7 +163,7 @@
     const tablas = Object.keys(datosImport);
     const totalFilas = tablas.reduce((s, t) => s + (datosImport[t] || []).length, 0);
     if (!totalFilas && !tablas.includes('academia')) { U.toast('La copia no tiene datos para restaurar', 'error'); return; }
-    const nombreTabla = { academia: 'Academia', configuracion: 'Configuración', categorias: 'Categorías', metodos_pago: 'Métodos de pago', conceptos_pago: 'Conceptos de pago', temas: 'Temas', perfiles: 'Usuarios', atletas: 'Atletas', atletas_salud: 'Salud', atletas_pausas: 'Pausas y bajas', atletas_duplicados: 'Duplicadas', auditoria: 'Auditoría', copias: 'Historial de copias' };
+    const nombreTabla = { academia: 'Academia', configuracion: 'Configuración', categorias: 'Categorías', metodos_pago: 'Métodos de pago', conceptos_pago: 'Conceptos de pago', temas: 'Temas', perfiles: 'Usuarios', atletas: 'Atletas', atletas_salud: 'Salud', atletas_pausas: 'Pausas y bajas', atletas_duplicados: 'Duplicadas', auditoria: 'Auditoría', copias: 'Historial de copias', pagos: 'Pagos y recibos', becas: 'Becas', recordatorios: 'Recordatorios' };
     const resumen = '<div class="alerta alerta-aviso"><strong>Vista previa.</strong> Esto es lo que se va a restaurar desde ' + U.esc(origen) + ':</div>' +
       '<div class="tabla-envoltura"><table class="tabla"><thead><tr><th>Datos</th><th class="texto-derecha">Registros</th></tr></thead><tbody>' +
       tablas.map((t) => '<tr><td>' + U.esc(nombreTabla[t] || t) + '</td><td class="texto-derecha">' + (datosImport[t] || []).length + '</td></tr>').join('') + '</tbody></table></div>' +
