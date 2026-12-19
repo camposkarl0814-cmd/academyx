@@ -6,7 +6,8 @@
   const U = ACX.ui;
 
   const TABLAS = ['perfiles', 'academia', 'configuracion', 'categorias', 'metodos_pago', 'conceptos_pago', 'temas',
-    'atletas', 'atletas_salud', 'atletas_pausas', 'atletas_duplicados', 'auditoria', 'copias'];
+    'atletas', 'atletas_salud', 'atletas_pausas', 'atletas_duplicados', 'auditoria', 'copias',
+    'pagos', 'becas', 'recordatorios'];
   const PK = { configuracion: 'clave', atletas_salud: 'atleta_id' };
   const OP_DEFECTO = { perfiles: 'patch', auditoria: 'insert' };
 
@@ -199,6 +200,7 @@
       // Recargar cola por si cambió en otra pestaña
       reiniciarMemoria();
       estadoSync.estado = 'sync'; emitir();
+      let huboError = false;
       try {
         // 1) Enviar cambios pendientes
         while (cola.length) {
@@ -214,12 +216,16 @@
         if (!silencioso) U.toast('Sincronizado con la nube');
         return true;
       } catch (err) {
+        huboError = true;
         estadoSync.estado = 'error'; guardarJSON(CLAVE_SYNC, estadoSync);
         console.warn('Error de sincronización', err);
         if (!silencioso) U.toast('No se pudo sincronizar: ' + (err.message || 'error de conexión'), 'error');
         return false;
       } finally {
         sincronizando = false;
+        if (huboError && estadoSync.estado === 'error' && enLinea() && cola.length === 0) {
+          // sin cola: un error de red deja el estado pendiente de reintento
+        }
         emitir();
       }
     },
@@ -240,7 +246,10 @@
     atletas_pausas: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'tipo', 'desde', 'hasta', 'motivo', 'autorizo', 'revisado', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
     atletas_duplicados: ['id', 'atleta_a', 'atleta_b', 'estado', 'nota', 'decidido_por_nombre', 'creado_el', 'actualizado_el'],
     auditoria: ['id', 'fecha', 'usuario_id', 'usuario_nombre', 'modulo', 'registro_id', 'accion', 'detalle', 'valor_anterior', 'valor_nuevo', 'motivo', 'autorizo', 'sensible'],
-    copias: ['id', 'fecha', 'tipo', 'formato', 'tamanio', 'quien', 'notas', 'creado_el']
+    copias: ['id', 'fecha', 'tipo', 'formato', 'tamanio', 'quien', 'notas', 'creado_el'],
+    pagos: ['id', 'numero', 'serie', 'es_personalizado', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'concepto', 'periodo', 'anio', 'mes', 'monto', 'metodo', 'fecha', 'recibido_por', 'observaciones', 'estado', 'anulado_motivo', 'anulado_por', 'anulado_el', 'titulo', 'nombre_paga', 'firma', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    becas: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'temporada', 'cubre_mensualidad', 'cubre_anualidad', 'fecha_autorizacion', 'autorizo', 'inicio', 'vencimiento', 'estado', 'motivo_retiro', 'renueva_de', 'observaciones', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    recordatorios: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'tipo', 'periodo', 'concepto', 'monto', 'telefono', 'mensaje', 'enviado_el', 'usuario_nombre', 'creado_el', 'actualizado_el']
   };
   function limpiarFila(tabla, row) {
     const cols = COLUMNAS[tabla];
@@ -256,7 +265,7 @@
     const k = pk(tabla);
     if (op === 'delete') {
       const val = row[k];
-      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(val) : '?' + k + '=eq.' + encodeURIComponent(val);
+      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(val) : '?id=eq.' + encodeURIComponent(val);
       await rest('/rest/v1/' + tabla + filtro, { method: 'DELETE', prefer: 'return=minimal' });
       return;
     }
@@ -267,13 +276,18 @@
       return;
     }
     if (op === 'patch') {
-      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(row[k]) : '?' + k + '=eq.' + encodeURIComponent(row[k]);
-      await rest('/rest/v1/' + tabla + filtro, { method: 'PATCH', body: row, prefer: 'return=minimal' });
+      const filtro = tabla === 'configuracion' ? '?clave=eq.' + encodeURIComponent(row[k]) : '?id=eq.' + encodeURIComponent(row[k]);
+      const copia = Object.assign({}, row);
+      // No enviar la llave primaria en el cuerpo
+      if (tabla === 'perfiles' && copia.id) copia.id = copia.id;
+      await rest('/rest/v1/' + tabla + filtro, { method: 'PATCH', body: copia, prefer: 'return=minimal' });
       return;
     }
     // upsert
-    await rest('/rest/v1/' + tabla + '?on_conflict=' + encodeURIComponent(k), {
-      method: 'POST', body: row, prefer: 'resolution=merge-duplicates,return=minimal'
+    const onConflict = k;
+    const copia = Object.assign({}, row);
+    await rest('/rest/v1/' + tabla + '?on_conflict=' + encodeURIComponent(onConflict), {
+      method: 'POST', body: copia, prefer: 'resolution=merge-duplicates,return=minimal'
     });
   }
 
@@ -295,6 +309,9 @@
       plan.push(['atletas_duplicados', 'select=*']);
       plan.push(['auditoria', 'select=*&order=fecha.desc&limit=800']);
       plan.push(['copias', 'select=*&order=fecha.desc&limit=200']);
+      plan.push(['pagos', 'select=*&order=fecha.desc&limit=3000']);
+      plan.push(['becas', 'select=*&order=creado_el.desc&limit=1000']);
+      plan.push(['recordatorios', 'select=*&order=enviado_el.desc&limit=1000']);
     }
     const pendientesPorTabla = {};
     cola.forEach((q) => { (pendientesPorTabla[q.tabla] = pendientesPorTabla[q.tabla] || new Set()).add(claveFila(q.tabla, q.row)); });
@@ -313,6 +330,7 @@
       }
     }
     guardarDatos();
+    // Mantener el perfil propio actualizado
     if (ACX.auth && ACX.auth.perfil) ACX.auth.refrescarPerfilLocal();
   }
 
