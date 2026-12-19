@@ -16,9 +16,14 @@
       '</style>';
   }
 
-  function imprimirHTML(titulo, cuerpoHTML) {
+  function imprimirHTML(titulo, cuerpoHTML, opts) {
+    opts = opts || {};
+    const ac = (ACX.store && ACX.store.academia && ACX.store.academia()) || {};
+    const nombreAc = (ac && ac.nombre) || 'AcademyX';
+    const encabezado = opts.sinEncabezado ? '' :
+      '<div class="encabezado"><img src="' + new URL('img/logos/horizontal-negro.svg', location.href).href + '" alt="AcademyX"><div><h1>' + ACX.ui.esc(titulo) + '</h1><p>' + ACX.ui.esc(nombreAc) + ' · ' + ACX.ui.esc(new Date().toLocaleDateString('es-PA', { day: '2-digit', month: 'long', year: 'numeric' })) + '</p></div></div>';
     const doc = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + ACX.ui.esc(titulo) + '</title>' + estilosImpresion() + '</head><body>' +
-      '<div class="encabezado"><img src="' + new URL('img/logos/horizontal-negro.svg', location.href).href + '" alt="AcademyX"><div><h1>' + ACX.ui.esc(titulo) + '</h1><p>' + ACX.ui.esc(ACX.CFG_ACADEMIA || 'AcademyX') + ' · ' + ACX.ui.esc(new Date().toLocaleDateString('es-PA', { day: '2-digit', month: 'long', year: 'numeric' })) + '</p></div></div>' +
+      encabezado +
       cuerpoHTML + '<div class="pie">Generado por AcademyX · ' + ACX.ui.esc(ACX.auth && ACX.auth.perfil() ? ACX.auth.perfil().nombre : '') + '</div></body></html>';
     const marco = document.createElement('iframe');
     marco.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
