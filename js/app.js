@@ -49,11 +49,11 @@
         { id: 'recibos', texto: 'Recibos', ico: '▧', href: 'recibos.html' },
         { id: 'becas', texto: 'Becas', ico: '✦', href: 'becas.html' },
         { id: 'recordatorios', texto: 'Recordatorios', ico: '✉', href: 'recordatorios.html' },
-        { id: 'gastos', texto: 'Gastos', ico: '▽', futuro: true },
-        { id: 'otros-ingresos', texto: 'Otros ingresos', ico: '△', futuro: true },
-        { id: 'presupuesto', texto: 'Presupuesto', ico: '▦', futuro: true },
+        { id: 'gastos', texto: 'Gastos', ico: '▽', href: 'gastos.html' },
+        { id: 'otros-ingresos', texto: 'Otros ingresos', ico: '△', href: 'otros-ingresos.html' },
+        { id: 'presupuesto', texto: 'Presupuesto', ico: '▦', href: 'presupuesto.html' },
         { id: 'fondo', texto: 'Fondo de emergencia', ico: '◈', futuro: true },
-        { id: 'cierre-mensual', texto: 'Cierre mensual', ico: '✓', futuro: true }
+        { id: 'cierre-mensual', texto: 'Cierre mensual', ico: '✓', href: 'cierre-mensual.html' }
       ]},
       { titulo: 'Programas', admin: true, items: [
         { id: 'eventos', texto: 'Eventos', ico: '✧', futuro: true },

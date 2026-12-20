@@ -66,12 +66,19 @@
       const hoyD = new Date();
       const cobMes = F.cobradoEnMes(hoyD.getFullYear(), hoyD.getMonth() + 1);
       const rf = F.resumenGeneral(anioF);
+      const F3 = ACX.finanzas3;
+      const gastoMes = F3 ? F3.totalGastos(hoyD.getFullYear(), hoyD.getMonth() + 1) : 0;
+      const otrosMes = F3 ? F3.totalOtrosIngresos(hoyD.getFullYear(), hoyD.getMonth() + 1) : 0;
+      const resMes = cobMes + otrosMes - gastoMes;
       finHTML = '<div class="tarjeta"><div class="fila entre envuelve" style="gap:10px"><div><div class="etiqueta">Cobrado este mes</div><h3 class="mt-1">' + U.esc(U.dinero(cobMes)) + '</h3></div><a class="btn btn-primario btn-pequeno" href="cobrar.html?registrar=1">+ Registrar pago</a></div>' +
         '<div class="mt-2">' +
         '<div class="dato"><span class="k">Atletas con atraso</span><strong>' + rf.atrasadas + (rf.atrasado > 0 ? ' · ' + U.esc(U.dinero(rf.atrasado)) : '') + '</strong></div>' +
         '<div class="dato"><span class="k">Bloqueadas por atraso</span><strong>' + rf.bloqueadas + '</strong></div>' +
+        '<div class="dato"><span class="k">Gastos este mes</span><strong>' + U.esc(U.dinero(gastoMes)) + '</strong></div>' +
+        '<div class="dato"><span class="k">Otros ingresos este mes</span><strong>' + U.esc(U.dinero(otrosMes)) + '</strong></div>' +
+        '<div class="dato"><span class="k">Resultado este mes</span><strong>' + U.esc(U.dinero(resMes)) + '</strong></div>' +
         '<div class="dato"><span class="k">Año ' + anioF + ' · Esperado</span><strong>' + U.esc(U.dinero(rf.esperado)) + ' · Cobrado ' + U.esc(U.dinero(rf.cobrado)) + '</strong></div>' +
-        '</div><div class="barra-acciones mt-2"><a class="btn btn-secundario btn-pequeno" href="cuotas.html">Ver cuotas</a><a class="btn btn-secundario btn-pequeno" href="recordatorios.html">Recordatorios</a><a class="btn btn-secundario btn-pequeno" href="becas.html">Becas</a></div></div>';
+        '</div><div class="barra-acciones mt-2"><a class="btn btn-secundario btn-pequeno" href="cuotas.html">Ver cuotas</a><a class="btn btn-secundario btn-pequeno" href="gastos.html">Gastos</a><a class="btn btn-secundario btn-pequeno" href="presupuesto.html">Presupuesto</a><a class="btn btn-secundario btn-pequeno" href="cierre-mensual.html">Cierre mensual</a><a class="btn btn-secundario btn-pequeno" href="recordatorios.html">Recordatorios</a><a class="btn btn-secundario btn-pequeno" href="becas.html">Becas</a></div></div>';
     }
     html += '<div class="rejilla rejilla-2 mt-2">' +
       '<div class="tarjeta"><div class="fila entre"><div><div class="etiqueta">Por categoría</div><h3 class="mt-1">Atletas activas</h3></div><a class="btn btn-secundario btn-pequeno" href="atletas.html">Ver atletas</a></div><div class="mt-2">' + catTexto + '</div></div>' +
@@ -88,6 +95,9 @@
       '<a class="tarjeta clic plana" href="cuotas.html"><strong>▤ Cuotas</strong></a>' +
       '<a class="tarjeta clic plana" href="recordatorios.html"><strong>✉ Recordatorios</strong></a>' +
       '<a class="tarjeta clic plana" href="recibos.html"><strong>▧ Recibos</strong></a>' +
+      '<a class="tarjeta clic plana" href="gastos.html"><strong>▽ Gastos</strong></a>' +
+      '<a class="tarjeta clic plana" href="otros-ingresos.html"><strong>△ Otros ingresos</strong></a>' +
+      '<a class="tarjeta clic plana" href="cierre-mensual.html"><strong>✓ Cierre mensual</strong></a>' +
       '<a class="tarjeta clic plana" href="usuarios.html"><strong>⚇ Usuarios</strong></a>' +
       '<a class="tarjeta clic plana" href="configuracion.html"><strong>⚙ Configuración</strong></a>' +
       '<a class="tarjeta clic plana" href="copias.html"><strong>⎙ Copia de seguridad</strong></a>' +

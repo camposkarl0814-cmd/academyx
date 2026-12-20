@@ -7,7 +7,7 @@
 
   const TABLAS = ['perfiles', 'academia', 'configuracion', 'categorias', 'metodos_pago', 'conceptos_pago', 'temas',
     'atletas', 'atletas_salud', 'atletas_pausas', 'atletas_duplicados', 'auditoria', 'copias',
-    'pagos', 'becas', 'recordatorios'];
+    'pagos', 'becas', 'recordatorios', 'gastos', 'otros_ingresos', 'presupuestos', 'cierres_mensuales'];
   const PK = { configuracion: 'clave', atletas_salud: 'atleta_id' };
   const OP_DEFECTO = { perfiles: 'patch', auditoria: 'insert' };
 
@@ -141,6 +141,7 @@
       return r.valor === undefined ? def : r.valor;
     },
     setConfig(clave, valor) {
+      const anterior = store.get('configuracion', clave);
       return store.put('configuracion', {
         clave, valor,
         actualizado_por: ACX.auth && ACX.auth.perfil() ? ACX.auth.perfil().id : null,
@@ -249,7 +250,11 @@
     copias: ['id', 'fecha', 'tipo', 'formato', 'tamanio', 'quien', 'notas', 'creado_el'],
     pagos: ['id', 'numero', 'serie', 'es_personalizado', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'concepto', 'periodo', 'anio', 'mes', 'monto', 'metodo', 'fecha', 'recibido_por', 'observaciones', 'estado', 'anulado_motivo', 'anulado_por', 'anulado_el', 'titulo', 'nombre_paga', 'firma', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
     becas: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'temporada', 'cubre_mensualidad', 'cubre_anualidad', 'fecha_autorizacion', 'autorizo', 'inicio', 'vencimiento', 'estado', 'motivo_retiro', 'renueva_de', 'observaciones', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
-    recordatorios: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'tipo', 'periodo', 'concepto', 'monto', 'telefono', 'mensaje', 'enviado_el', 'usuario_nombre', 'creado_el', 'actualizado_el']
+    recordatorios: ['id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'tipo', 'periodo', 'concepto', 'monto', 'telefono', 'mensaje', 'enviado_el', 'usuario_nombre', 'creado_el', 'actualizado_el'],
+    gastos: ['id', 'fecha', 'categoria', 'descripcion', 'monto', 'metodo', 'nota', 'estado', 'anulado_motivo', 'anulado_por', 'anulado_el', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    otros_ingresos: ['id', 'fecha', 'tipo', 'descripcion', 'monto', 'metodo', 'recibido_por', 'nota', 'estado', 'anulado_motivo', 'anulado_por', 'anulado_el', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    presupuestos: ['id', 'anio', 'tipo', 'categoria', 'monto_mensual', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    cierres_mensuales: ['id', 'periodo', 'estado', 'total_cuotas', 'total_otros_ingresos', 'total_ingresos', 'total_gastos', 'resultado', 'presupuesto_gastos', 'presupuesto_ingresos', 'detalle', 'cerrado_por', 'cerrado_por_nombre', 'cerrado_el', 'reabierto_motivo', 'reabierto_por', 'reabierto_el', 'creado_el', 'actualizado_el']
   };
   function limpiarFila(tabla, row) {
     const cols = COLUMNAS[tabla];
@@ -312,6 +317,10 @@
       plan.push(['pagos', 'select=*&order=fecha.desc&limit=3000']);
       plan.push(['becas', 'select=*&order=creado_el.desc&limit=1000']);
       plan.push(['recordatorios', 'select=*&order=enviado_el.desc&limit=1000']);
+      plan.push(['gastos', 'select=*&order=fecha.desc&limit=3000']);
+      plan.push(['otros_ingresos', 'select=*&order=fecha.desc&limit=3000']);
+      plan.push(['presupuestos', 'select=*']);
+      plan.push(['cierres_mensuales', 'select=*&order=periodo.desc&limit=240']);
     }
     const pendientesPorTabla = {};
     cola.forEach((q) => { (pendientesPorTabla[q.tabla] = pendientesPorTabla[q.tabla] || new Set()).add(claveFila(q.tabla, q.row)); });
