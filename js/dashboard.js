@@ -34,9 +34,13 @@
         tarjeta('Activas', mias.filter((a) => a.estado === 'Activa').length, 'Estado Activa') +
         tarjeta('Mis categorías', ACX.permisos.categoriasAsignadas().map((id) => nombreCat(id)).filter((n) => n !== 'Sin categoría').join(', ') || 'Sin asignar', 'Asignadas por el administrador', true) +
         '</div>';
+      html += bloqueDeportivo();
       html += '<div class="titulo-seccion"><h2>Accesos rápidos</h2></div><div class="rejilla rejilla-3">' +
         '<a class="tarjeta clic" href="atletas.html"><strong>◎ Ver mis atletas</strong><br><small>Listado y búsqueda</small></a>' +
-        '<div class="tarjeta plana"><strong>◈ Deportivo</strong><br><small class="sec">Pasar lista, evaluaciones y partidos: Etapa 4.</small></div>' +
+        '<a class="tarjeta clic" href="entrenamientos.html"><strong>▦ Entrenamientos</strong><br><small>Programar sesiones</small></a>' +
+        '<a class="tarjeta clic" href="asistencia.html"><strong>✓ Asistencia</strong><br><small>Pasar lista</small></a>' +
+        '<a class="tarjeta clic" href="evaluaciones.html"><strong>✎ Evaluaciones</strong><br><small>Notas y pruebas físicas</small></a>' +
+        '<a class="tarjeta clic" href="partidos.html"><strong>⚑ Partidos</strong><br><small>Calendario y actas</small></a>' +
         '<a class="tarjeta clic" href="mi-cuenta.html"><strong>⚇ Mi cuenta</strong><br><small>Perfil y contraseña</small></a>' +
         '</div>';
       cont.innerHTML = html;
@@ -89,6 +93,7 @@
       html += '<div class="alerta alerta-aviso mt-2">⎙ <strong>Haz tu copia de seguridad.</strong> ' + (ultimaCopia ? 'Han pasado más de 30 días desde la última.' : 'Todavía no se ha hecho ninguna copia.') + ' <a href="copias.html">Ir a Copias de seguridad →</a></div>';
     }
 
+    html += bloqueDeportivo();
     html += '<div class="titulo-seccion"><h2>Acciones rápidas</h2></div><div class="rejilla rejilla-4">' +
       '<a class="tarjeta clic plana" href="atletas.html?nueva=1"><strong>+ Nueva atleta</strong></a>' +
       '<a class="tarjeta clic plana" href="cobrar.html?registrar=1"><strong>＄ Registrar pago</strong></a>' +
@@ -110,6 +115,20 @@
       : '<div class="vacio"><p>Aún no hay movimientos registrados.</p></div>';
 
     cont.innerHTML = html;
+  }
+
+  function bloqueDeportivo() {
+    const D = ACX.deportivo;
+    if (!D) return '';
+    const proxE = D.proximoEntrenamiento();
+    const proxP = D.proximoPartido();
+    const sesHoy = D.entrenamientos({ desde: U.hoyISO(), hasta: U.hoyISO() }).filter((e) => e.estado !== 'cancelado');
+    const pendientesHoy = sesHoy.filter((e) => e.estado === 'programado').length;
+    return '<div class="rejilla rejilla-2 mt-2">' +
+      '<div class="tarjeta"><div class="fila entre envuelve"><div><div class="etiqueta">Próximo entrenamiento</div><h3 class="mt-1">' + (proxE ? U.esc(U.fecha(proxE.fecha) + (proxE.hora_inicio ? ' · ' + proxE.hora_inicio : '')) : 'Sin programar') + '</h3><small>' + (proxE ? U.esc(D.nombreCat(proxE.categoria_id) + (proxE.lugar ? ' · ' + proxE.lugar : '')) : 'Programa sesiones en Entrenamientos') + '</small></div><a class="btn btn-secundario btn-pequeno" href="entrenamientos.html">Ver</a></div>' +
+      (pendientesHoy ? '<div class="mt-1">' + U.badge('Hoy hay ' + pendientesHoy + (pendientesHoy === 1 ? ' sesión' : ' sesiones') + ' por pasar lista', 'aviso') + '</div>' : '') + '</div>' +
+      '<div class="tarjeta"><div class="fila entre envuelve"><div><div class="etiqueta">Próximo partido</div><h3 class="mt-1">' + (proxP ? U.esc('vs ' + (proxP.rival || '')) : 'Sin programar') + '</h3><small>' + (proxP ? U.esc(U.fecha(proxP.fecha) + ' · ' + D.nombreCat(proxP.categoria_id)) : 'Programa partidos en Partidos') + '</small></div><a class="btn btn-secundario btn-pequeno" href="partidos.html">Ver</a></div></div>' +
+      '</div>';
   }
 
   function tarjeta(etiqueta, valor, nota, textoValor) {

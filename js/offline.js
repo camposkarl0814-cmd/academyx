@@ -7,7 +7,8 @@
 
   const TABLAS = ['perfiles', 'academia', 'configuracion', 'categorias', 'metodos_pago', 'conceptos_pago', 'temas',
     'atletas', 'atletas_salud', 'atletas_pausas', 'atletas_duplicados', 'auditoria', 'copias',
-    'pagos', 'becas', 'recordatorios', 'gastos', 'otros_ingresos', 'presupuestos', 'cierres_mensuales'];
+    'pagos', 'becas', 'recordatorios', 'gastos', 'otros_ingresos', 'presupuestos', 'cierres_mensuales',
+    'temporadas', 'temporada_fases', 'horarios_entrenamiento', 'entrenamientos', 'asistencias', 'evaluaciones', 'partidos', 'partido_atletas'];
   const PK = { configuracion: 'clave', atletas_salud: 'atleta_id' };
   const OP_DEFECTO = { perfiles: 'patch', auditoria: 'insert' };
 
@@ -254,7 +255,15 @@
     gastos: ['id', 'fecha', 'categoria', 'descripcion', 'monto', 'metodo', 'nota', 'estado', 'anulado_motivo', 'anulado_por', 'anulado_el', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
     otros_ingresos: ['id', 'fecha', 'tipo', 'descripcion', 'monto', 'metodo', 'recibido_por', 'nota', 'estado', 'anulado_motivo', 'anulado_por', 'anulado_el', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
     presupuestos: ['id', 'anio', 'tipo', 'categoria', 'monto_mensual', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
-    cierres_mensuales: ['id', 'periodo', 'estado', 'total_cuotas', 'total_otros_ingresos', 'total_ingresos', 'total_gastos', 'resultado', 'presupuesto_gastos', 'presupuesto_ingresos', 'detalle', 'cerrado_por', 'cerrado_por_nombre', 'cerrado_el', 'reabierto_motivo', 'reabierto_por', 'reabierto_el', 'creado_el', 'actualizado_el']
+    cierres_mensuales: ['id', 'periodo', 'estado', 'total_cuotas', 'total_otros_ingresos', 'total_ingresos', 'total_gastos', 'resultado', 'presupuesto_gastos', 'presupuesto_ingresos', 'detalle', 'cerrado_por', 'cerrado_por_nombre', 'cerrado_el', 'reabierto_motivo', 'reabierto_por', 'reabierto_el', 'creado_el', 'actualizado_el'],
+    temporadas: ['id', 'anio', 'nombre', 'inicio', 'fin', 'estado', 'objetivo', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    temporada_fases: ['id', 'temporada_id', 'nombre', 'desde', 'hasta', 'nota', 'orden', 'creado_el', 'actualizado_el'],
+    horarios_entrenamiento: ['id', 'temporada_id', 'categoria_id', 'dia_semana', 'hora_inicio', 'hora_fin', 'lugar', 'activo', 'creado_el', 'actualizado_el'],
+    entrenamientos: ['id', 'temporada_id', 'categoria_id', 'fecha', 'hora_inicio', 'hora_fin', 'lugar', 'fase', 'contenido', 'entrenador_id', 'entrenador_nombre', 'estado', 'motivo_cancelacion', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    asistencias: ['id', 'entrenamiento_id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'categoria_id', 'fecha', 'estado', 'motivo', 'registrado_por', 'registrado_por_nombre', 'creado_el', 'actualizado_el'],
+    evaluaciones: ['id', 'temporada_id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'categoria_id', 'fecha', 'posicion', 'nivel', 'fundamentos', 'pruebas', 'comentario', 'fortalezas', 'plan', 'evaluador_id', 'evaluador_nombre', 'creado_el', 'actualizado_el'],
+    partidos: ['id', 'temporada_id', 'categoria_id', 'fecha', 'hora', 'rival', 'torneo', 'condicion', 'lugar', 'estado', 'sets_favor', 'sets_contra', 'parciales', 'motivo_suspension', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    partido_atletas: ['id', 'partido_id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'categoria_id', 'convocada', 'puntos', 'saques', 'aces', 'ataques', 'bloqueos', 'defensas', 'errores', 'creado_el', 'actualizado_el']
   };
   function limpiarFila(tabla, row) {
     const cols = COLUMNAS[tabla];
@@ -307,7 +316,15 @@
       ['conceptos_pago', 'select=*&order=orden.asc'],
       ['temas', 'select=*&order=creado_el.desc'],
       ['atletas', 'select=*&order=codigo.asc'],
-      ['atletas_pausas', 'select=*&order=creado_el.desc']
+      ['atletas_pausas', 'select=*&order=creado_el.desc'],
+      ['temporadas', 'select=*&order=anio.desc'],
+      ['temporada_fases', 'select=*&order=orden.asc'],
+      ['horarios_entrenamiento', 'select=*'],
+      ['entrenamientos', 'select=*&order=fecha.desc&limit=3000'],
+      ['asistencias', 'select=*&order=fecha.desc&limit=12000'],
+      ['evaluaciones', 'select=*&order=fecha.desc&limit=3000'],
+      ['partidos', 'select=*&order=fecha.desc&limit=1500'],
+      ['partido_atletas', 'select=*&limit=12000']
     ];
     if (esAdmin) {
       plan.push(['atletas_salud', 'select=*']);

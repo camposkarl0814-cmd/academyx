@@ -64,7 +64,12 @@
         { id: 'implementos', texto: 'Implementos', ico: '⬢', futuro: true }
       ]},
       { titulo: 'Deportivo', items: [
-        { id: 'deportivo', texto: 'Deportivo', ico: '◈', href: 'mas.html', futuro: true }
+        { id: 'temporada', texto: 'Temporada', ico: '◈', href: 'temporada.html' },
+        { id: 'entrenamientos', texto: 'Entrenamientos', ico: '▦', href: 'entrenamientos.html' },
+        { id: 'asistencia', texto: 'Asistencia', ico: '✓', href: 'asistencia.html' },
+        { id: 'evaluaciones', texto: 'Evaluaciones', ico: '✎', href: 'evaluaciones.html' },
+        { id: 'partidos', texto: 'Partidos', ico: '⚑', href: 'partidos.html' },
+        { id: 'estadisticas', texto: 'Estadísticas', ico: '▥', href: 'estadisticas.html' }
       ]},
       { titulo: 'Administración', admin: true, items: [
         { id: 'usuarios', texto: 'Usuarios', ico: '⚇', href: 'usuarios.html' },

@@ -29,7 +29,8 @@
     acceso: 'Acceso', atletas: 'Atletas', salud: 'Salud (sensible)', usuarios: 'Usuarios',
     configuracion: 'Configuración', apariencia: 'Apariencia', copias: 'Copias', academia: 'Academia', pausas: 'Pausas y bajas',
     pagos: 'Pagos y recibos', recibos: 'Recibos', becas: 'Becas', recordatorios: 'Recordatorios',
-    gastos: 'Gastos', otros_ingresos: 'Otros ingresos', presupuesto: 'Presupuesto', cierres: 'Cierre mensual'
+    gastos: 'Gastos', otros_ingresos: 'Otros ingresos', presupuesto: 'Presupuesto', cierres: 'Cierre mensual',
+    temporada: 'Temporada', entrenamientos: 'Entrenamientos', asistencia: 'Asistencia', evaluaciones: 'Evaluaciones', partidos: 'Partidos'
   };
 
   async function iniciar() {
@@ -37,7 +38,7 @@
     const fMod = U.qs('#f-modulo'), fAcc = U.qs('#f-accion'), fBuscar = U.qs('#f-buscar');
     const sel = ['<option value="">Todos</option>'].concat(Object.keys(NOMBRE_MODULO).map((k) => '<option value="' + k + '">' + U.esc(NOMBRE_MODULO[k]) + '</option>')).join('');
     fMod.innerHTML = sel;
-    const acciones = ['crear', 'modificar', 'anular', 'retirar', 'avisar', 'abrir_whatsapp', 'imprimir', 'cambiar_estado', 'pausa_baja', 'cambio_categoria', 'ver_sensible', 'configurar', 'aplicar_tema', 'copia', 'restaurar', 'primer_administrador', 'restablecer_password', 'editar_usuario', 'cerrar', 'reabrir'];
+    const acciones = ['crear', 'modificar', 'anular', 'retirar', 'avisar', 'abrir_whatsapp', 'imprimir', 'cambiar_estado', 'pausa_baja', 'cambio_categoria', 'ver_sensible', 'configurar', 'aplicar_tema', 'copia', 'restaurar', 'primer_administrador', 'restablecer_password', 'editar_usuario', 'cerrar', 'reabrir', 'tomar_asistencia', 'cancelar', 'suspender'];
     fAcc.innerHTML = '<option value="">Todas</option>' + acciones.map((a) => '<option value="' + a + '">' + a.replace(/_/g, ' ') + '</option>').join('');
 
     function pintar() {
