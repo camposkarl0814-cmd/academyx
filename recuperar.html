@@ -27,7 +27,7 @@
       </div>
       <div id="bloque-nueva" class="oculto">
         <h2 class="texto-centro">Nueva contraseña</h2>
-        <p class="texto-centro pequeno mb-2">Escribe tu contraseña nueva (mínimo 6 caracteres).</p>
+        <p class="texto-centro pequeno mb-2">Escribe tu contraseña nueva (mínimo 8 caracteres).</p>
         <form id="form-nueva">
           <div class="campo-grupo"><label for="nueva">Contraseña nueva</label><input class="campo" id="nueva" type="password" required autocomplete="new-password"></div>
           <div class="campo-grupo"><label for="nueva2">Repetir contraseña</label><input class="campo" id="nueva2" type="password" required autocomplete="new-password"></div>
@@ -58,11 +58,11 @@
           e.preventDefault();
           var m = document.getElementById('nueva-msg');
           var p1 = document.getElementById('nueva').value, p2 = document.getElementById('nueva2').value;
-          if (p1.length < 6) { mostrar(m, 'La contraseña debe tener al menos 6 caracteres.', 'peligro'); return; }
+          if (p1.length < 8) { mostrar(m, 'La contraseña debe tener al menos 8 caracteres.', 'peligro'); return; }
           if (p1 !== p2) { mostrar(m, 'Las contraseñas no coinciden.', 'peligro'); return; }
           try {
             await ACX.auth.ponerNuevaPassword(token, p1);
-            mostrar(m, 'Contraseña actualizada. Ya puedes iniciar sesión.', 'exito');
+            mostrar(m, 'Contraseña actualizada. Se cerraron las sesiones abiertas. Ya puedes iniciar sesión.', 'exito');
             history.replaceState(null, '', 'recuperar.html');
             setTimeout(function () { location.href = 'entrar.html'; }, 1500);
           } catch (ex) { mostrar(m, ex.message || 'No se pudo cambiar la contraseña. Pide un enlace nuevo.', 'peligro'); }
@@ -73,12 +73,10 @@
         e.preventDefault();
         var btn = document.getElementById('btn-recuperar'); btn.disabled = true;
         try {
-          var ident = document.getElementById('correo').value.trim();
-          var correo = ident;
-          if (!correo.includes('@')) { var r = await ACX.rpc('correo_por_usuario', { p_usuario: correo }); if (r) correo = r; }
-          await ACX.auth.recuperar(correo);
+          var correo = document.getElementById('correo').value.trim();
+          if (correo) await ACX.auth.recuperar(correo);
           mostrar(msg, 'Si el correo está registrado, recibirás un enlace para crear tu contraseña nueva. Revisa también la carpeta de spam.', 'exito');
-        } catch (ex) { mostrar(msg, ex.message || 'No se pudo enviar el enlace.', 'peligro'); }
+        } catch (ex) { mostrar(msg, 'Si el correo está registrado, recibirás un enlace para crear tu contraseña nueva. Revisa también la carpeta de spam.', 'exito'); }
         finally { btn.disabled = false; }
       });
     })();
