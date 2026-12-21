@@ -18,7 +18,8 @@
       }
       cont.innerHTML = '<div class="lista-filas">' + perfiles.map((p) => {
         const rolTxt = p.rol === 'admin' ? 'Administrador' : p.rol === 'entrenador' ? 'Entrenador' : 'Padre/Tutor (no activo)';
-        return '<div class="fila-item"><span class="avatar">' + (p.foto ? '<img src="' + p.foto + '" alt="">' : U.esc(U.iniciales(p.nombre))) + '</span>' +
+        const foto = U.fotoSegura(p.foto);
+        return '<div class="fila-item"><span class="avatar">' + (foto ? '<img src="' + U.esc(foto) + '" alt="">' : U.esc(U.iniciales(p.nombre))) + '</span>' +
           '<div class="crece"><strong>' + U.esc(p.nombre || 'Sin nombre') + '</strong> ' + (p.activo === false ? U.badge('Inactivo', 'peligro') : U.badge('Activo', 'exito')) +
           '<br><small>@' + U.esc(p.usuario || '—') + ' · ' + U.esc(p.correo || 'sin correo') + ' · ' + U.esc(rolTxt) +
           (p.rol === 'entrenador' ? ' · Categorías: ' + U.esc((p.categorias || []).map(catNom).filter(Boolean).join(', ') || 'ninguna') : '') +
@@ -38,11 +39,11 @@
     async function restablecer(id) {
       const p = ACX.store.get('perfiles', id); if (!p) return;
       U.modal({
-        titulo: 'Restablecer contraseña', html: '<p class="sec">Nueva contraseña temporal para <strong>' + U.esc(p.nombre) + '</strong>. Compártela y pídele que la cambie al entrar.</p>' +
-          '<div class="campo-grupo"><label>Contraseña nueva (mínimo 6 caracteres)</label><input type="text" class="campo" id="rp-pass"></div>',
+        titulo: 'Restablecer contraseña', html: '<p class="sec">Nueva contraseña temporal para <strong>' + U.esc(p.nombre) + '</strong>. Compártela y pídele que la cambie al entrar. Se cerrarán sus sesiones abiertas.</p>' +
+          '<div class="campo-grupo"><label>Contraseña nueva (mínimo 8 caracteres)</label><input type="text" class="campo" id="rp-pass"></div>',
         pie: [{ texto: 'Cancelar' }, { texto: 'Restablecer', clase: 'btn-primario', onClick: async (fondo) => {
           const pass = U.qs('#rp-pass', fondo).value;
-          if (pass.length < 6) { U.toast('Mínimo 6 caracteres', 'error'); return false; }
+          if (pass.length < 8) { U.toast('Mínimo 8 caracteres', 'error'); return false; }
           await ACX.auth.restablecerPassword(id, pass);
           U.toast('Contraseña restablecida');
           recargar();
@@ -63,7 +64,7 @@
         '<div class="campo-grupo"><label>Usuario *</label><input class="campo" id="u_usuario" value="' + U.esc(p ? p.usuario : '') + '" autocomplete="off"></div>' +
         '<div class="campo-grupo"><label>Teléfono</label><input class="campo" id="u_telefono" type="tel" value="' + U.esc(p ? p.telefono || '' : '') + '"></div>' +
         '<div class="campo-grupo"><label>Rol *</label><select class="campo" id="u_rol"><option value="entrenador"' + (p && p.rol === 'entrenador' ? ' selected' : '') + '>Entrenador</option><option value="admin"' + (p && p.rol === 'admin' ? ' selected' : '') + '>Administrador</option><option value="padre" disabled' + (p && p.rol === 'padre' ? ' selected' : '') + '>Padre/Tutor (no activo todavía)</option></select></div>' +
-        (!p ? '<div class="campo-grupo"><label>Contraseña temporal *</label><input class="campo" id="u_pass" type="text" autocomplete="off"></div>' : '') +
+        (!p ? '<div class="campo-grupo"><label>Contraseña temporal (mín. 8) *</label><input class="campo" id="u_pass" type="text" autocomplete="off"></div>' : '') +
         '</div>' +
         '<div class="campo-grupo" id="u-cats-grupo"><label>Categorías asignadas (para entrenadores)</label><div class="fila envuelve" style="gap:12px">' + catHTML + '</div></div>' +
         (p ? '<div class="campo-grupo"><label class="check"><input type="checkbox" id="u_activo"' + (p.activo !== false ? ' checked' : '') + '> Usuario activo (puede iniciar sesión)</label></div>' : '') +
@@ -86,7 +87,7 @@
               U.toast('Usuario actualizado');
             } else {
               datos.password = U.qs('#u_pass', fondo).value;
-              if (datos.password.length < 6) { U.toast('La contraseña debe tener al menos 6 caracteres', 'error'); return false; }
+              if (datos.password.length < 8) { U.toast('La contraseña debe tener al menos 8 caracteres', 'error'); return false; }
               await ACX.auth.crearUsuario(datos);
               U.toast('Usuario creado: ' + datos.usuario);
             }
