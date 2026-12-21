@@ -15,7 +15,7 @@
 </head>
 <body>
   <div id="layout"><main id="contenido">
-    <div class="pagina-cabecera"><div><h1>Mi cuenta</h1><p>Tu perfil, foto, contraseña y preferencias.</p></div></div>
+    <div class="pagina-cabecera"><div><h1>Mi cuenta</h1><p>Tu perfil, foto, contraseña, verificación en dos pasos y preferencias.</p></div></div>
     <div id="micuenta-contenido"></div>
   </main></div>
   <script src="js/config.js"></script>
@@ -31,14 +31,15 @@
       var U = ACX.ui, p = ACX.auth.perfil() || {}, cont = U.qs('#micuenta-contenido');
       var rolTxt = p.rol === 'admin' ? 'Administrador' : p.rol === 'entrenador' ? 'Entrenador' : 'Padre/Tutor (no activo)';
       cont.innerHTML = '<div class="tarjeta mb-2"><div class="fila envuelve" style="gap:16px">' +
-        (p.foto ? '<img class="foto-atleta" src="' + p.foto + '" alt="Foto">' : '<span class="avatar grande">' + U.esc(U.iniciales(p.nombre)) + '</span>') +
+        (U.fotoSegura(p.foto) ? '<img class="foto-atleta" src="' + U.esc(U.fotoSegura(p.foto)) + '" alt="Foto">' : '<span class="avatar grande">' + U.esc(U.iniciales(p.nombre)) + '</span>') +
         '<div class="crece"><h2 style="margin:0">' + U.esc(p.nombre || '') + '</h2><small>' + U.esc(rolTxt) + ' · @' + U.esc(p.usuario || '') + ' · ' + U.esc(p.correo || '') + '</small></div>' +
         '<div class="barra-acciones"><button class="btn btn-secundario btn-pequeno" id="mc-foto">Cambiar foto</button><input type="file" id="mc-foto-in" accept="image/*" class="oculto"></div></div></div>' +
         '<div class="tarjeta mb-2"><h2>Cambiar contraseña</h2><div class="rejilla-campos">' +
         '<div class="campo-grupo"><label>Contraseña actual</label><input class="campo" id="mc-actual" type="password" autocomplete="current-password"></div>' +
-        '<div class="campo-grupo"><label>Contraseña nueva (mín. 6)</label><input class="campo" id="mc-nueva" type="password" autocomplete="new-password"></div>' +
+        '<div class="campo-grupo"><label>Contraseña nueva (mín. 8)</label><input class="campo" id="mc-nueva" type="password" autocomplete="new-password"></div>' +
         '<div class="campo-grupo"><label>Repetir contraseña nueva</label><input class="campo" id="mc-nueva2" type="password" autocomplete="new-password"></div></div>' +
-        '<button class="btn btn-primario" id="mc-pass">Guardar contraseña</button><div id="mc-pass-msg" class="mt-1"></div></div>' +
+        '<button class="btn btn-primario" id="mc-pass">Guardar contraseña</button><p class="ayuda">Al cambiarla, se cerrarán las sesiones abiertas en otros dispositivos.</p><div id="mc-pass-msg" class="mt-1"></div></div>' +
+        '<div class="tarjeta mb-2"><h2>Verificación en dos pasos (2FA)</h2><div id="mc-2fa-estado"><p class="pequeno sec">Revisando…</p></div></div>' +
         '<div class="tarjeta mb-2"><h2>Preferencias</h2><div class="dato"><span class="k">Idioma</span><span>Español (Panamá)</span></div><div class="dato"><span class="k">Apariencia</span><span>Colores editables en <a href="apariencia.html">Apariencia</a></span></div><div class="dato"><span class="k">Notificaciones</span><span class="sec">Disponibles en etapas siguientes</span></div></div>' +
         '<div class="barra-acciones"><button class="btn btn-peligro" id="mc-salir">Cerrar sesión</button></div>';
 
@@ -67,17 +68,86 @@
         var msg = U.qs('#mc-pass-msg', cont);
         var actual = U.qs('#mc-actual', cont).value, n1 = U.qs('#mc-nueva', cont).value, n2 = U.qs('#mc-nueva2', cont).value;
         msg.innerHTML = '';
-        if (n1.length < 6) { msg.innerHTML = '<div class="alerta alerta-peligro">La contraseña nueva debe tener al menos 6 caracteres.</div>'; return; }
+        if (n1.length < 8) { msg.innerHTML = '<div class="alerta alerta-peligro">La contraseña nueva debe tener al menos 8 caracteres.</div>'; return; }
         if (n1 !== n2) { msg.innerHTML = '<div class="alerta alerta-peligro">Las contraseñas nuevas no coinciden.</div>'; return; }
         try {
           await ACX.auth.cambiarPasswordConActual(p.correo, actual, n1);
           ACX.auditoria.registrar({ modulo: 'acceso', registro_id: p.id, accion: 'modificar', detalle: 'El usuario cambió su contraseña' });
-          msg.innerHTML = '<div class="alerta alerta-exito">Contraseña actualizada.</div>';
+          U.qs('#mc-actual', cont).value = ''; U.qs('#mc-nueva', cont).value = ''; U.qs('#mc-nueva2', cont).value = '';
+          msg.innerHTML = '<div class="alerta alerta-exito">Contraseña actualizada. Se cerraron las sesiones en otros dispositivos.</div>';
         } catch (e) { msg.innerHTML = '<div class="alerta alerta-peligro">' + U.esc(/Invalid login/i.test(e.message || '') ? 'La contraseña actual no es correcta.' : (e.message || 'No se pudo cambiar la contraseña.')) + '</div>'; }
       });
       U.qs('#mc-salir', cont).addEventListener('click', async function () {
         if (await U.confirmar({ titulo: 'Cerrar sesión', mensaje: '¿Quieres cerrar sesión en este dispositivo?', textoSi: 'Cerrar sesión' })) ACX.auth.logout();
       });
+
+      // ---------- Verificación en dos pasos (TOTP) ----------
+      async function pintar2FA() {
+        var box = U.qs('#mc-2fa-estado', cont);
+        if (!box) return;
+        try {
+          var factores = await ACX.auth.mfaEstado();
+          var ver = (factores || []).filter(function (f) { return f.status === 'verified'; });
+          if (ver.length) {
+            box.innerHTML = '<p>' + U.badge('Activada', 'exito') + ' Tu cuenta pide un código de 6 dígitos al iniciar sesión.</p>' +
+              '<button class="btn btn-secundario btn-pequeno" id="mc-2fa-off">Desactivar 2FA</button>';
+            U.qs('#mc-2fa-off', box).addEventListener('click', function () { desactivar2FA(ver[0].id); });
+          } else {
+            box.innerHTML = '<p>' + U.badge('Desactivada', 'neutro') + ' Agrega una capa más de protección con una aplicación de autenticación (Google Authenticator, Authy, Microsoft Authenticator).</p>' +
+              (p.rol === 'admin' ? '<p class="pequeno sec">Recomendado para administradores.</p>' : '') +
+              '<button class="btn btn-primario btn-pequeno" id="mc-2fa-on">Activar 2FA</button>';
+            U.qs('#mc-2fa-on', box).addEventListener('click', activar2FA);
+          }
+        } catch (e) {
+          box.innerHTML = '<p class="pequeno sec">No se pudo consultar la verificación en dos pasos ahora. Necesitas conexión a internet.</p>';
+        }
+      }
+
+      async function activar2FA() {
+        var info;
+        try { info = await ACX.auth.mfaInscribir('AcademyX'); }
+        catch (e) { U.toast(e.message || 'No se pudo iniciar la activación', 'error'); return; }
+        var qr = info && info.totp && info.totp.qr_code ? String(info.totp.qr_code) : '';
+        var qrSeguro = '';
+        if (/^data:image\/(png|jpeg|webp|svg\+xml);/.test(qr)) qrSeguro = qr;
+        else if (/^\s*(<\?xml[\s\S]*)?<svg[\s\S]*<\/svg>\s*$/.test(qr)) qrSeguro = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr);
+        var secreto = (info && info.totp && info.totp.secret) || '';
+        var html = '<p class="sec">1. Escanea el código con tu aplicación de autenticación.</p>' +
+          (qrSeguro ? '<p class="texto-centro"><img src="' + U.esc(qrSeguro) + '" alt="Código QR para 2FA" style="max-width:220px"></p>' : '') +
+          '<p class="sec">Si no puedes escanear, escribe esta clave secreta:</p>' +
+          '<p class="texto-centro"><code>' + U.esc(secreto) + '</code></p>' +
+          '<p class="sec">2. Escribe el código de 6 dígitos que muestra tu aplicación.</p>' +
+          '<div class="campo-grupo"><label>Código de 6 dígitos</label><input class="campo" id="mc-2fa-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>';
+        U.modal({
+          titulo: 'Activar verificación en dos pasos', html,
+          pie: [{ texto: 'Cancelar' }, { texto: 'Verificar y activar', clase: 'btn-primario', onClick: async function (fondo) {
+            try {
+              await ACX.auth.mfaActivar(info.id, U.qs('#mc-2fa-codigo', fondo).value);
+              ACX.auditoria.registrar({ modulo: 'acceso', registro_id: p.id, accion: 'modificar', detalle: 'Se activó la verificación en dos pasos (2FA)' });
+              U.toast('Verificación en dos pasos activada');
+              pintar2FA();
+            } catch (e) { U.toast(e.message || 'No se pudo verificar el código', 'error'); return false; }
+          } }]
+        });
+      }
+
+      function desactivar2FA(factorId) {
+        U.modal({
+          titulo: 'Desactivar verificación en dos pasos',
+          html: '<p class="sec">Para desactivarla, confirma con un código de tu aplicación de autenticación.</p>' +
+            '<div class="campo-grupo"><label>Código de 6 dígitos</label><input class="campo" id="mc-2fa-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></div>',
+          pie: [{ texto: 'Cancelar' }, { texto: 'Desactivar', clase: 'btn-peligro', onClick: async function (fondo) {
+            try {
+              await ACX.auth.mfaDesactivar(factorId, U.qs('#mc-2fa-codigo', fondo).value);
+              ACX.auditoria.registrar({ modulo: 'acceso', registro_id: p.id, accion: 'modificar', detalle: 'Se desactivó la verificación en dos pasos (2FA)' });
+              U.toast('Verificación en dos pasos desactivada');
+              pintar2FA();
+            } catch (e) { U.toast(e.message || 'No se pudo desactivar', 'error'); return false; }
+          } }]
+        });
+      }
+
+      pintar2FA();
     } };
   </script>
   <script src="js/app.js"></script>
