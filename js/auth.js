@@ -19,10 +19,35 @@
       'Invalid login credentials': 'Correo o contraseña incorrectos.',
       'Email not confirmed': 'El correo aún no está confirmado.',
       'User already registered': 'Ese correo ya tiene una cuenta.',
-      'Email rate limit exceeded': 'Demasiados intentos. Espera unos minutos.'
+      'Email rate limit exceeded': 'Demasiados intentos. Espera unos minutos.',
+      'Password should be at least 8 characters.': 'La contraseña debe tener al menos 8 caracteres.',
+      'Password should be at least 6 characters.': 'La contraseña debe tener al menos 8 caracteres.',
+      'New password should be different from the old password.': 'La contraseña nueva debe ser diferente a la actual.',
+      'Weak password': 'La contraseña es demasiado débil. Usa al menos 8 caracteres.'
     };
-    return t[m] || m;
+    if (json && json.error_code === 'insufficient_aal') return 'Por seguridad, vuelve a iniciar sesión e inténtalo otra vez.';
+    return t[m] || fallback || 'No se pudo completar la solicitud. Inténtalo otra vez.';
   }
+
+  // Límite de intentos fallidos en este dispositivo: 8 fallos bloquean 15 minutos
+  const CLAVE_INTENTOS = 'acx_login_intentos';
+  const MAX_INTENTOS = 8, BLOQUEO_MS = 15 * 60 * 1000;
+  function intentosRecientes() {
+    try {
+      const lista = JSON.parse(localStorage.getItem(CLAVE_INTENTOS) || '[]');
+      const ahora = Date.now();
+      return (Array.isArray(lista) ? lista : []).filter((t) => typeof t === 'number' && ahora - t < BLOQUEO_MS);
+    } catch (e) { return []; }
+  }
+  function bloqueoRestante() {
+    const l = intentosRecientes();
+    return l.length >= MAX_INTENTOS ? Math.max(0, l[0] + BLOQUEO_MS - Date.now()) : 0;
+  }
+  function registrarIntentoFallido() {
+    const l = intentosRecientes(); l.push(Date.now());
+    try { localStorage.setItem(CLAVE_INTENTOS, JSON.stringify(l.slice(-MAX_INTENTOS))); } catch (e) { /* sin espacio */ }
+  }
+  function limpiarIntentos() { try { localStorage.removeItem(CLAVE_INTENTOS); } catch (e) { /* nada */ } }
 
   async function authFetch(path, opts) {
     opts = opts || {};
@@ -95,15 +120,20 @@
     return perfil();
   }
 
-  async function login(identificador, password) {
-    let correo = String(identificador || '').trim();
-    if (!correo.includes('@')) {
-      const res = await ACX.rpc('correo_por_usuario', { p_usuario: correo });
-      if (!res) throw new Error('No existe un usuario con ese nombre.');
-      correo = res;
-    }
-    const d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: correo, password } });
-    const s = crearSesion(d);
+  let mfaPendiente = null;
+
+  function factorVerificado(factores) {
+    return (Array.isArray(factores) ? factores : []).find((f) => f && f.factor_type === 'totp' && f.status === 'verified') || null;
+  }
+
+  async function listarFactores(token) {
+    // El usuario autenticado incluye sus factores MFA en la propiedad factors
+    const u = await authFetch('/auth/v1/user', { method: 'GET', token });
+    return (u && Array.isArray(u.factors)) ? u.factors : [];
+  }
+
+  async function finalizarSesion(d) {
+    crearSesion(d);
     // Empezar con datos limpios y traer de la nube
     ACX.store.limpiarDatos();
     let p = null;
@@ -118,6 +148,128 @@
     }
     try { await ACX.sync.ahora(true); } catch (e) { /* continuar aunque falle */ }
     return p || perfil();
+  }
+
+  // Devuelve el perfil, o lanza un error con mfaRequerido = true cuando la cuenta pide código 2FA
+  async function login(identificador, password) {
+    mfaPendiente = null;
+    const espera = bloqueoRestante();
+    if (espera > 0) throw new Error('Demasiados intentos fallidos. Espera ' + Math.max(1, Math.ceil(espera / 60000)) + ' minutos antes de intentar otra vez.');
+    let correo = String(identificador || '').trim();
+    if (!correo.includes('@')) {
+      let res;
+      try {
+        // La base solo devuelve el correo si el usuario y la contraseña son correctos
+        res = await ACX.rpc('login_usuario', { p_usuario: correo, p_password: password });
+      } catch (e) {
+        if (navigator.onLine === false) throw new Error('Sin conexión con la nube. Revisa tu internet e inténtalo otra vez.');
+        throw e;
+      }
+      if (!res) {
+        registrarIntentoFallido();
+        throw new Error('Correo o contraseña incorrectos.');
+      }
+      correo = res;
+    }
+    let d = null;
+    try {
+      d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: correo, password } });
+    } catch (e) {
+      if (e && e.sinRed) throw e;
+      if (e && /Demasiados intentos/.test(e.message || '')) throw e;
+      if (e && e.status && e.status !== 400 && e.status !== 401 && e.status !== 422) throw e;
+      registrarIntentoFallido();
+      throw new Error('Correo o contraseña incorrectos.');
+    }
+    limpiarIntentos();
+    // ¿La cuenta tiene verificación en dos pasos (TOTP) activa?
+    let factor = null;
+    try { factor = factorVerificado(await listarFactores(d.access_token)); } catch (e) { factor = null; }
+    if (factor) {
+      mfaPendiente = { token: d.access_token, factorId: factor.id };
+      const err = new Error('Escribe el código de 6 dígitos de tu aplicación de autenticación.');
+      err.mfaRequerido = true;
+      throw err;
+    }
+    return finalizarSesion(d);
+  }
+
+  async function completarMFA(codigo) {
+    if (!mfaPendiente) throw new Error('La verificación ya no está activa. Inicia sesión otra vez.');
+    const code = String(codigo || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) throw new Error('El código debe tener 6 dígitos.');
+    let d;
+    try {
+      const ch = await authFetch('/auth/v1/factors/' + encodeURIComponent(mfaPendiente.factorId) + '/challenge', { token: mfaPendiente.token, body: {} });
+      d = await authFetch('/auth/v1/factors/' + encodeURIComponent(mfaPendiente.factorId) + '/verify', { token: mfaPendiente.token, body: { challenge_id: ch.id, code } });
+    } catch (e) {
+      if (e && e.sinRed) throw e;
+      throw new Error('Código incorrecto o vencido. Revisa tu aplicación de autenticación e inténtalo otra vez.');
+    }
+    if (!d || !d.access_token) throw new Error('No se pudo completar la verificación. Inicia sesión otra vez.');
+    mfaPendiente = null;
+    return finalizarSesion(d);
+  }
+
+  function cancelarMFA() { mfaPendiente = null; }
+
+  async function tokenActual() {
+    try { await ensureFresh(); } catch (e) { /* usar la sesión que haya */ }
+    const s = sesion();
+    if (!s || !s.access_token) throw new Error('Sin sesión');
+    return s.access_token;
+  }
+
+  async function mfaEstado() {
+    const token = await tokenActual();
+    const factores = await listarFactores(token);
+    return factores.filter((f) => f && f.factor_type === 'totp');
+  }
+
+  async function mfaInscribir(nombre) {
+    const token = await tokenActual();
+    // Limpiar intentos de inscripción anteriores que no se verificaron
+    try {
+      const factores = await listarFactores(token);
+      for (const f of factores) {
+        if (f && f.factor_type === 'totp' && f.status !== 'verified') {
+          try { await authFetch('/auth/v1/factors/' + encodeURIComponent(f.id), { method: 'DELETE', token }); } catch (e) { /* seguir */ }
+        }
+      }
+    } catch (e) { /* seguir */ }
+    return authFetch('/auth/v1/factors', { token, body: { factor_type: 'totp', friendly_name: String(nombre || 'AcademyX').slice(0, 40) } });
+  }
+
+  async function elevarConCodigo(token, factorId, codigo) {
+    const code = String(codigo || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) throw new Error('El código debe tener 6 dígitos.');
+    const ch = await authFetch('/auth/v1/factors/' + encodeURIComponent(factorId) + '/challenge', { token, body: {} });
+    return authFetch('/auth/v1/factors/' + encodeURIComponent(factorId) + '/verify', { token, body: { challenge_id: ch.id, code } });
+  }
+
+  async function mfaActivar(factorId, codigo) {
+    const token = await tokenActual();
+    let d;
+    try { d = await elevarConCodigo(token, factorId, codigo); }
+    catch (e) {
+      if (e && e.sinRed) throw e;
+      throw new Error('Código incorrecto o vencido. Revisa tu aplicación de autenticación e inténtalo otra vez.');
+    }
+    if (d && d.access_token) crearSesion(d);
+    return true;
+  }
+
+  async function mfaDesactivar(factorId, codigo) {
+    const token = await tokenActual();
+    let d;
+    try { d = await elevarConCodigo(token, factorId, codigo); }
+    catch (e) {
+      if (e && e.sinRed) throw e;
+      throw new Error('Código incorrecto o vencido. Revisa tu aplicación de autenticación e inténtalo otra vez.');
+    }
+    if (d && d.access_token) crearSesion(d);
+    await authFetch('/auth/v1/factors/' + encodeURIComponent(factorId), { method: 'DELETE', token: (d && d.access_token) || token });
+    return true;
   }
 
   async function hayAdmin() {
@@ -165,20 +317,44 @@
 
   async function cambiarPasswordConActual(correo, actual, nueva) {
     // Verificar la contraseña actual iniciando sesión de nuevo
-    const d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: correo, password: actual } });
-    const tok = d.access_token;
-    await authFetch('/auth/v1/user', { method: 'PUT', token: tok, body: { password: nueva } });
-    crearSesion(d);
+    let d;
+    try {
+      d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: correo, password: actual } });
+    } catch (e) {
+      if (e && (e.status === 400 || e.status === 401)) throw new Error('La contraseña actual no es correcta.');
+      throw e;
+    }
+    // Con 2FA activo, cambiar la contraseña exige una sesión verificada (aal2):
+    // se usa la sesión actual del dispositivo si pertenece al mismo usuario.
+    let tokenCambio = d.access_token;
+    try {
+      await ensureFresh();
+      const s = sesion();
+      if (s && s.access_token && s.user && d.user && s.user.id === d.user.id) tokenCambio = s.access_token;
+    } catch (e) { /* usar la sesión del re-login */ }
+    await authFetch('/auth/v1/user', { method: 'PUT', token: tokenCambio, body: { password: nueva } });
+    // Cerrar las sesiones abiertas en otros dispositivos; esta sigue activa
+    try { await authFetch('/rest/v1/rpc/revocar_otras_sesiones', { token: tokenCambio, body: {} }); } catch (e) { /* no bloquear el cambio */ }
+    if (tokenCambio === d.access_token) crearSesion(d);
     return true;
   }
 
   async function ponerNuevaPassword(token, nueva) {
     await authFetch('/auth/v1/user', { method: 'PUT', token, body: { password: nueva } });
+    // Cerrar todas las sesiones abiertas (incluida la de recuperación)
+    try { await authFetch('/rest/v1/rpc/revocar_mis_sesiones', { token, body: {} }); } catch (e) { /* la contraseña ya cambió */ }
+    guardarSesion(null);
   }
 
   async function cambiarMiPerfil(cambios) {
     const p = perfil(); if (!p) throw new Error('Sin sesión');
-    const fila = Object.assign({ id: p.id }, cambios);
+    // Solo se aceptan campos personales; el rol, estado y categorías los protege la base de datos
+    const permitidos = ['nombre', 'telefono', 'foto', 'tema_personal'];
+    const fila = { id: p.id };
+    permitidos.forEach((k) => {
+      if (cambios && Object.prototype.hasOwnProperty.call(cambios, k)) fila[k] = cambios[k];
+    });
+    if (Object.prototype.hasOwnProperty.call(fila, 'foto')) fila.foto = ACX.ui.fotoSegura(fila.foto) || null;
     ACX.store.put('perfiles', fila, 'patch');
     return true;
   }
@@ -204,6 +380,7 @@
   ACX.auth = {
     sesion, guardarSesion, ensureFresh, perfil, traerPerfil, refrescarPerfilLocal, login, logout,
     hayAdmin, registrarPrimerAdmin, recuperar, cambiarPasswordConActual, ponerNuevaPassword,
+    completarMFA, cancelarMFA, mfaEstado, mfaInscribir, mfaActivar, mfaDesactivar, listarFactores,
     cambiarMiPerfil, crearUsuario, actualizarUsuario, restablecerPassword, authFetch
   };
 })(window.ACX);
