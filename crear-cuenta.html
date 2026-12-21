@@ -23,7 +23,7 @@
         <div class="campo-grupo"><label for="nombre">Nombre completo *</label><input class="campo" id="nombre" required autocomplete="name"></div>
         <div class="campo-grupo"><label for="correo">Correo electrónico *</label><input class="campo" id="correo" type="email" required autocomplete="email"></div>
         <div class="campo-grupo"><label for="usuario">Nombre de usuario *</label><input class="campo" id="usuario" required autocapitalize="none" autocomplete="off" placeholder="letras, números, punto o guion"></div>
-        <div class="campo-grupo"><label for="password">Contraseña * (mínimo 6 caracteres)</label>
+        <div class="campo-grupo"><label for="password">Contraseña * (mínimo 8 caracteres)</label>
           <div class="campo-con-boton"><input class="campo" id="password" type="password" required autocomplete="new-password"><button type="button" class="ver" id="ver1">👁</button></div></div>
         <div class="campo-grupo"><label for="password2">Repetir contraseña *</label><input class="campo" id="password2" type="password" required autocomplete="new-password"></div>
         <label class="check mb-2"><input type="checkbox" id="terminos" required> Acepto usar la app de forma responsable y proteger mis datos de acceso.</label>
@@ -58,7 +58,7 @@
         if (!nombre) return falla('Escribe tu nombre completo.');
         if (!ACX.val.esCorreo(correo)) return falla('El correo no es válido.');
         if (!/^[a-z0-9._-]{3,}$/.test(usuario)) return falla('Usuario: mínimo 3 caracteres, sin espacios (letras, números, punto o guion).');
-        if (p1.length < 6) return falla('La contraseña debe tener al menos 6 caracteres.');
+        if (p1.length < 8) return falla('La contraseña debe tener al menos 8 caracteres.');
         if (p1 !== p2) return falla('Las contraseñas no coinciden.');
         var btn = document.getElementById('btn-crear'); btn.disabled = true; btn.textContent = 'Creando cuenta…';
         try {
