@@ -133,5 +133,11 @@ window.ACX = window.ACX || {};
 
   const badge = (texto, tipo) => '<span class="badge badge-' + (tipo || 'neutro') + '">' + esc(texto) + '</span>';
 
-  ACX.ui = { esc, qs, qsa, uuid, iniciales, fecha, fechaHora, dinero, hoyISO, debounce, normalizar, toast, modal, confirmar, pedirTexto, badge };
+  // Solo acepta fotos guardadas como imagen incrustada (data URL de imagen). Evita enlaces externos y código.
+  const fotoSegura = (v) => {
+    const s = String(v === null || v === undefined ? '' : v);
+    return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= 500000 ? s : '';
+  };
+
+  ACX.ui = { esc, qs, qsa, uuid, iniciales, fecha, fechaHora, dinero, hoyISO, debounce, normalizar, toast, modal, confirmar, pedirTexto, badge, fotoSegura };
 })(window.ACX);
