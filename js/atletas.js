@@ -244,7 +244,8 @@
         const nombre = (a.nombres || '') + ' ' + (a.apellidos || '');
         const incompleto = !a.fecha_nacimiento || !a.telefono || !a.categoria_id;
         const badgeEst = a.estado === 'Activa' ? 'exito' : (a.estado === 'Inactiva' ? 'neutro' : (a.estado === 'Retirada' ? 'peligro' : 'aviso'));
-        return '<div class="fila-item clic" data-id="' + a.id + '"><span class="avatar">' + (a.foto ? '<img src="' + a.foto + '" alt="">' : U.esc(U.iniciales(nombre))) + '</span>' +
+        const fotoFila = U.fotoSegura(a.foto);
+        return '<div class="fila-item clic" data-id="' + a.id + '"><span class="avatar">' + (fotoFila ? '<img src="' + U.esc(fotoFila) + '" alt="">' : U.esc(U.iniciales(nombre))) + '</span>' +
           '<div class="crece"><strong>' + U.esc(nombre.trim() || 'Sin nombre') + '</strong>' + (incompleto ? ' ' + U.badge('datos incompletos', 'aviso') : '') +
           '<br><small>' + U.esc(a.codigo) + ' · ' + U.esc(catNom(a.categoria_id)) + (a.dorsal ? ' · #' + U.esc(a.dorsal) : '') + (a.telefono ? ' · ' + U.esc(a.telefono) : '') + '</small></div>' +
           '<div class="texto-derecha">' + U.badge(a.estado, badgeEst) + (a.tipo_cuota ? '<br><small>' + U.esc(a.tipo_cuota) + '</small>' : '') + '</div>' +
@@ -305,7 +306,7 @@
       const dosCol = (pares) => '<div class="rejilla rejilla-2">' + pares.map(([k, v]) => '<div class="dato"><span class="k">' + U.esc(k) + '</span><span>' + (v === '' || v === null || v === undefined ? '<span class="sec">Por definir</span>' : v) + '</span></div>').join('') + '</div>';
 
       let html = '<div class="tarjeta mb-2"><div class="fila envuelve" style="gap:16px">' +
-        (a.foto ? '<img class="foto-atleta" src="' + a.foto + '" alt="Foto">' : '<span class="avatar grande">' + U.esc(U.iniciales(nombre)) + '</span>') +
+        (U.fotoSegura(a.foto) ? '<img class="foto-atleta" src="' + U.esc(U.fotoSegura(a.foto)) + '" alt="Foto">' : '<span class="avatar grande">' + U.esc(U.iniciales(nombre)) + '</span>') +
         '<div class="crece"><h1 style="font-size:1.45rem">' + U.esc(nombre.trim()) + '</h1>' +
         '<div class="fila envuelve" style="gap:8px"><span class="badge badge-principal">' + U.esc(a.codigo) + '</span>' + U.badge(cat ? cat.nombre : 'Sin categoría', 'neutro') + U.badge(a.estado, badgeEst) +
         (a.categoria_manual ? U.badge('categoría manual', 'aviso') : '') + (dorsalRepetido ? U.badge('dorsal repetido', 'peligro') : '') + '</div>' +
