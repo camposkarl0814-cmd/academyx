@@ -26,6 +26,7 @@
       'Weak password': 'La contraseña es demasiado débil. Usa al menos 8 caracteres.'
     };
     if (json && json.error_code === 'insufficient_aal') return 'Por seguridad, vuelve a iniciar sesión e inténtalo otra vez.';
+    if (json && json.error_code === 'captcha_failed') return 'No se pudo verificar que no eres un robot. Completa la verificación e inténtalo otra vez.';
     return t[m] || fallback || 'No se pudo completar la solicitud. Inténtalo otra vez.';
   }
 
@@ -150,8 +151,67 @@
     return p || perfil();
   }
 
+  // ---- Verificación anti-robots (Cloudflare Turnstile) ----
+  let tsCargando = null;
+  const tsWidgets = {};
+  function errorCaptcha(texto) { const e = new Error(texto); e.captcha = true; return e; }
+  function tsOpciones() { return { sitekey: CFG.TURNSTILE_SITE_KEY, language: 'es', theme: 'dark' }; }
+  function cargarTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (tsCargando) return tsCargando;
+    tsCargando = new Promise((ok, falla) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true; s.defer = true;
+      s.onload = () => (window.turnstile ? ok(window.turnstile) : falla(errorCaptcha('No se pudo cargar la verificación anti-robots. Inténtalo otra vez.')));
+      s.onerror = () => { tsCargando = null; falla(errorCaptcha('No se pudo cargar la verificación anti-robots. Revisa tu conexión e inténtalo otra vez.')); };
+      document.head.appendChild(s);
+    });
+    return tsCargando;
+  }
+  function tsElemento(contenedor) {
+    if (!contenedor) return null;
+    if (typeof contenedor === 'string') return document.getElementById(contenedor);
+    return contenedor;
+  }
+  async function captchaPreparar(contenedor) {
+    if (!CFG.TURNSTILE_SITE_KEY) return;
+    const el = tsElemento(contenedor);
+    if (!el) return;
+    if (tsWidgets[el.id] && tsWidgets[el.id].el === el) return;
+    try {
+      const t = await cargarTurnstile();
+      tsWidgets[el.id] = { widget: t.render(el, tsOpciones()), el: el };
+    } catch (e) { /* el error se muestra al enviar el formulario */ }
+  }
+  function captchaReset(contenedor) {
+    const el = tsElemento(contenedor);
+    if (!el || !tsWidgets[el.id] || !window.turnstile) return;
+    try { window.turnstile.reset(tsWidgets[el.id].widget); } catch (e) { /* nada */ }
+  }
+  async function captchaToken(contenedor) {
+    if (!CFG.TURNSTILE_SITE_KEY) return null;
+    const el = tsElemento(contenedor);
+    if (!el) return null;
+    const t = await cargarTurnstile();
+    if (!tsWidgets[el.id] || tsWidgets[el.id].el !== el) {
+      tsWidgets[el.id] = { widget: t.render(el, tsOpciones()), el: el };
+    }
+    // Espera a que el visitante complete la verificación (máximo 30 segundos)
+    const limite = Date.now() + 30000;
+    while (Date.now() < limite) {
+      const tok = t.getResponse(tsWidgets[el.id].widget);
+      if (tok) return tok;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    throw errorCaptcha('Completa la verificación "No soy un robot" e inténtalo otra vez.');
+  }
+  function metaCaptcha(token) {
+    return token ? { gotrue_meta_security: { captcha_token: token } } : {};
+  }
+
   // Devuelve el perfil, o lanza un error con mfaRequerido = true cuando la cuenta pide código 2FA
-  async function login(identificador, password) {
+  async function login(identificador, password, captchaId) {
     mfaPendiente = null;
     const espera = bloqueoRestante();
     if (espera > 0) throw new Error('Demasiados intentos fallidos. Espera ' + Math.max(1, Math.ceil(espera / 60000)) + ' minutos antes de intentar otra vez.');
@@ -167,20 +227,24 @@
       }
       if (!res) {
         registrarIntentoFallido();
+        captchaReset(captchaId);
         throw new Error('Correo o contraseña incorrectos.');
       }
       correo = res;
     }
     let d = null;
+    let tokenCaptcha = null;
     try {
-      d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: correo, password } });
+      tokenCaptcha = await captchaToken(captchaId);
+      d = await authFetch('/auth/v1/token?grant_type=password', { body: Object.assign({ email: correo, password }, metaCaptcha(tokenCaptcha)) });
     } catch (e) {
       if (e && e.sinRed) throw e;
+      if (e && e.captcha) throw e;
       if (e && /Demasiados intentos/.test(e.message || '')) throw e;
       if (e && e.status && e.status !== 400 && e.status !== 401 && e.status !== 422) throw e;
       registrarIntentoFallido();
       throw new Error('Correo o contraseña incorrectos.');
-    }
+    } finally { captchaReset(captchaId); }
     limpiarIntentos();
     // ¿La cuenta tiene verificación en dos pasos (TOTP) activa?
     let factor = null;
@@ -277,21 +341,28 @@
     try { return await ACX.rpc('hay_admin', {}); } catch (e) { return true; }
   }
 
-  async function registrarPrimerAdmin(datos) {
+  async function registrarPrimerAdmin(datos, captchaId) {
     // 1) Crear la cuenta de acceso
     let d = null;
+    let tokenCaptcha = await captchaToken(captchaId);
     try {
-      d = await authFetch('/auth/v1/signup', { body: { email: datos.correo, password: datos.password, data: { nombre: datos.nombre } } });
+      d = await authFetch('/auth/v1/signup', { body: Object.assign({ email: datos.correo, password: datos.password, data: { nombre: datos.nombre } }, metaCaptcha(tokenCaptcha)) });
     } catch (err) {
       if (err.code === 'user_already_exists' || /already/i.test(err.message)) {
         // La cuenta de acceso ya existía (por ejemplo, se creó pero faltó el perfil): intentar entrar
-        d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: datos.correo, password: datos.password } });
-      } else throw err;
+        captchaReset(captchaId);
+        tokenCaptcha = await captchaToken(captchaId);
+        d = await authFetch('/auth/v1/token?grant_type=password', { body: Object.assign({ email: datos.correo, password: datos.password }, metaCaptcha(tokenCaptcha)) });
+      } else { captchaReset(captchaId); throw err; }
     }
+    captchaReset(captchaId);
     // 2) Si Supabase pide confirmar el correo, lo confirmamos (solo primer uso)
     if (!d.access_token) {
       try { await ACX.rpc('confirmar_primer_admin', { p_correo: datos.correo }); } catch (e) { /* se intenta igual */ }
-      d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: datos.correo, password: datos.password } });
+      tokenCaptcha = await captchaToken(captchaId);
+      try {
+        d = await authFetch('/auth/v1/token?grant_type=password', { body: Object.assign({ email: datos.correo, password: datos.password }, metaCaptcha(tokenCaptcha)) });
+      } finally { captchaReset(captchaId); }
     }
     crearSesion(d);
     // 3) Crear el perfil de administrador
@@ -309,21 +380,27 @@
     location.href = 'index.html';
   }
 
-  async function recuperar(correo) {
+  async function recuperar(correo, captchaId) {
     const redir = location.origin + '/recuperar.html';
-    await authFetch('/auth/v1/recover?redirect_to=' + encodeURIComponent(redir), { body: { email: correo } });
+    const tokenCaptcha = await captchaToken(captchaId);
+    try {
+      await authFetch('/auth/v1/recover?redirect_to=' + encodeURIComponent(redir), { body: Object.assign({ email: correo }, metaCaptcha(tokenCaptcha)) });
+    } finally { captchaReset(captchaId); }
     return true;
   }
 
-  async function cambiarPasswordConActual(correo, actual, nueva) {
+  async function cambiarPasswordConActual(correo, actual, nueva, captchaId) {
     // Verificar la contraseña actual iniciando sesión de nuevo
     let d;
+    let tokenCaptcha = null;
     try {
-      d = await authFetch('/auth/v1/token?grant_type=password', { body: { email: correo, password: actual } });
+      tokenCaptcha = await captchaToken(captchaId);
+      d = await authFetch('/auth/v1/token?grant_type=password', { body: Object.assign({ email: correo, password: actual }, metaCaptcha(tokenCaptcha)) });
     } catch (e) {
+      if (e && e.captcha) throw e;
       if (e && (e.status === 400 || e.status === 401)) throw new Error('La contraseña actual no es correcta.');
       throw e;
-    }
+    } finally { captchaReset(captchaId); }
     // Con 2FA activo, cambiar la contraseña exige una sesión verificada (aal2):
     // se usa la sesión actual del dispositivo si pertenece al mismo usuario.
     let tokenCambio = d.access_token;
@@ -381,6 +458,7 @@
     sesion, guardarSesion, ensureFresh, perfil, traerPerfil, refrescarPerfilLocal, login, logout,
     hayAdmin, registrarPrimerAdmin, recuperar, cambiarPasswordConActual, ponerNuevaPassword,
     completarMFA, cancelarMFA, mfaEstado, mfaInscribir, mfaActivar, mfaDesactivar, listarFactores,
+    captchaPreparar, captchaReset,
     cambiarMiPerfil, crearUsuario, actualizarUsuario, restablecerPassword, authFetch
   };
 })(window.ACX);
