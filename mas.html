@@ -42,22 +42,21 @@
           { texto: 'Cuotas', ico: '▤', href: 'cuotas.html' }, { texto: 'Recibos', ico: '▧', href: 'recibos.html' }, { texto: 'Becas', ico: '✦', href: 'becas.html' },
           { texto: 'Recordatorios', ico: '✉', href: 'recordatorios.html' },
           { texto: 'Gastos', ico: '▽', href: 'gastos.html' }, { texto: 'Otros ingresos', ico: '△', href: 'otros-ingresos.html' },
-          { texto: 'Presupuesto', ico: '▦', href: 'presupuesto.html' }, { texto: 'Fondo de emergencia', ico: '◈', pronto: true }, { texto: 'Cierre mensual', ico: '✓', href: 'cierre-mensual.html' }
+          { texto: 'Presupuesto', ico: '▦', href: 'presupuesto.html' }, { texto: 'Fondo de emergencia', ico: '◈', href: 'fondo.html' }, { texto: 'Cierre mensual', ico: '✓', href: 'cierre-mensual.html' }
         ]);
         html += sec('Programas', [
-          { texto: 'Eventos', ico: '✧', pronto: true }, { texto: 'Patrocinadores', ico: '❖', pronto: true }, { texto: 'Viajes', ico: '➤', pronto: true },
-          { texto: 'Summer Camp', ico: '☀', pronto: true }, { texto: 'Personal', ico: '♟', pronto: true }, { texto: 'Implementos', ico: '⬢', pronto: true }
+          { texto: 'Eventos', ico: '✧', href: 'eventos.html' }, { texto: 'Patrocinadores', ico: '❖', href: 'patrocinadores.html' }, { texto: 'Viajes', ico: '➤', href: 'viajes.html' },
+          { texto: 'Summer Camp', ico: '☀', href: 'summer-camp.html' }, { texto: 'Personal', ico: '♟', href: 'personal.html' }, { texto: 'Implementos', ico: '⬢', href: 'implementos.html' }
         ]);
       }
       html += sec('Deportivo', [
         { texto: 'Temporada', ico: '◈', href: 'temporada.html' }, { texto: 'Entrenamientos', ico: '▦', href: 'entrenamientos.html' }, { texto: 'Asistencia', ico: '✓', href: 'asistencia.html' },
-        { texto: 'Evaluaciones', ico: '✎', href: 'evaluaciones.html' }, { texto: 'Partidos', ico: '⚑', href: 'partidos.html' }, { texto: 'Estadísticas', ico: '▥', href: 'estadisticas.html' }, { texto: 'Revisión', ico: '≡', pronto: true }
+        { texto: 'Evaluaciones', ico: '✎', href: 'evaluaciones.html' }, { texto: 'Partidos', ico: '⚑', href: 'partidos.html' }, { texto: 'Estadísticas', ico: '▥', href: 'estadisticas.html' }, { texto: 'Revisión', ico: '≡', href: 'revision.html' }
       ]);
       html += sec('Administración', (admin ? [
         { texto: 'Usuarios', ico: '⚇', href: 'usuarios.html' }, { texto: 'Configuración', ico: '⚙', href: 'configuracion.html' },
         { texto: 'Auditoría', ico: '≡', href: 'auditoria.html' }, { texto: 'Copias de seguridad', ico: '⎙', href: 'copias.html' }
       ] : []).concat([{ texto: 'Mi cuenta', ico: '◉', href: 'mi-cuenta.html' }, { texto: 'Apariencia', ico: '◐', href: 'apariencia.html' }]));
-      html += '<div class="alerta alerta-info mt-2">Las secciones marcadas "pronto" se construirán en próximas etapas.</div>';
       cont.innerHTML = html;
     } };
   </script>
