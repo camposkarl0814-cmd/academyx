@@ -52,16 +52,16 @@
         { id: 'gastos', texto: 'Gastos', ico: '▽', href: 'gastos.html' },
         { id: 'otros-ingresos', texto: 'Otros ingresos', ico: '△', href: 'otros-ingresos.html' },
         { id: 'presupuesto', texto: 'Presupuesto', ico: '▦', href: 'presupuesto.html' },
-        { id: 'fondo', texto: 'Fondo de emergencia', ico: '◈', futuro: true },
+        { id: 'fondo', texto: 'Fondo de emergencia', ico: '◈', href: 'fondo.html' },
         { id: 'cierre-mensual', texto: 'Cierre mensual', ico: '✓', href: 'cierre-mensual.html' }
       ]},
       { titulo: 'Programas', admin: true, items: [
-        { id: 'eventos', texto: 'Eventos', ico: '✧', futuro: true },
-        { id: 'patrocinadores', texto: 'Patrocinadores', ico: '❖', futuro: true },
-        { id: 'viajes', texto: 'Viajes', ico: '➤', futuro: true },
-        { id: 'summer-camp', texto: 'Summer Camp', ico: '☀', futuro: true },
-        { id: 'personal', texto: 'Personal', ico: '♟', futuro: true },
-        { id: 'implementos', texto: 'Implementos', ico: '⬢', futuro: true }
+        { id: 'eventos', texto: 'Eventos', ico: '✧', href: 'eventos.html' },
+        { id: 'patrocinadores', texto: 'Patrocinadores', ico: '❖', href: 'patrocinadores.html' },
+        { id: 'viajes', texto: 'Viajes', ico: '➤', href: 'viajes.html' },
+        { id: 'summer-camp', texto: 'Summer Camp', ico: '☀', href: 'summer-camp.html' },
+        { id: 'personal', texto: 'Personal', ico: '♟', href: 'personal.html' },
+        { id: 'implementos', texto: 'Implementos', ico: '⬢', href: 'implementos.html' }
       ]},
       { titulo: 'Deportivo', items: [
         { id: 'temporada', texto: 'Temporada', ico: '◈', href: 'temporada.html' },
@@ -69,7 +69,8 @@
         { id: 'asistencia', texto: 'Asistencia', ico: '✓', href: 'asistencia.html' },
         { id: 'evaluaciones', texto: 'Evaluaciones', ico: '✎', href: 'evaluaciones.html' },
         { id: 'partidos', texto: 'Partidos', ico: '⚑', href: 'partidos.html' },
-        { id: 'estadisticas', texto: 'Estadísticas', ico: '▥', href: 'estadisticas.html' }
+        { id: 'estadisticas', texto: 'Estadísticas', ico: '▥', href: 'estadisticas.html' },
+        { id: 'revision', texto: 'Revisión', ico: '≡', href: 'revision.html' }
       ]},
       { titulo: 'Administración', admin: true, items: [
         { id: 'usuarios', texto: 'Usuarios', ico: '⚇', href: 'usuarios.html' },
