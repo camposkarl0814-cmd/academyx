@@ -27,6 +27,7 @@
           <div class="campo-con-boton"><input class="campo" id="password" type="password" required autocomplete="new-password"><button type="button" class="ver" id="ver1">👁</button></div></div>
         <div class="campo-grupo"><label for="password2">Repetir contraseña *</label><input class="campo" id="password2" type="password" required autocomplete="new-password"></div>
         <label class="check mb-2"><input type="checkbox" id="terminos" required> Acepto usar la app de forma responsable y proteger mis datos de acceso.</label>
+        <div id="captcha-registro" class="mb-1"></div>
         <div id="reg-error" class="alerta alerta-peligro oculto"></div>
         <button class="btn btn-primario btn-bloque" id="btn-crear" type="submit">Crear cuenta y continuar</button>
       </form>
@@ -43,6 +44,7 @@
   <script>
     (function () {
       var form = document.getElementById('form-registro'), err = document.getElementById('reg-error');
+      ACX.auth.captchaPreparar('captcha-registro');
       ACX.auth.hayAdmin().then(function (hay) {
         if (hay) document.getElementById('ya-existe').classList.remove('oculto');
         else form.classList.remove('oculto');
@@ -62,7 +64,7 @@
         if (p1 !== p2) return falla('Las contraseñas no coinciden.');
         var btn = document.getElementById('btn-crear'); btn.disabled = true; btn.textContent = 'Creando cuenta…';
         try {
-          await ACX.auth.registrarPrimerAdmin({ nombre: nombre, correo: correo, usuario: usuario, password: p1 });
+          await ACX.auth.registrarPrimerAdmin({ nombre: nombre, correo: correo, usuario: usuario, password: p1 }, 'captcha-registro');
           location.href = 'configurar-perfil.html';
         } catch (ex) {
           falla(ex.message || 'No se pudo crear la cuenta.'); btn.disabled = false; btn.textContent = 'Crear cuenta y continuar';
