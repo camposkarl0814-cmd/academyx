@@ -38,11 +38,13 @@
         '<div class="campo-grupo"><label>Contraseña actual</label><input class="campo" id="mc-actual" type="password" autocomplete="current-password"></div>' +
         '<div class="campo-grupo"><label>Contraseña nueva (mín. 8)</label><input class="campo" id="mc-nueva" type="password" autocomplete="new-password"></div>' +
         '<div class="campo-grupo"><label>Repetir contraseña nueva</label><input class="campo" id="mc-nueva2" type="password" autocomplete="new-password"></div></div>' +
+        '<div id="captcha-pass" class="mb-1"></div>' +
         '<button class="btn btn-primario" id="mc-pass">Guardar contraseña</button><p class="ayuda">Al cambiarla, se cerrarán las sesiones abiertas en otros dispositivos.</p><div id="mc-pass-msg" class="mt-1"></div></div>' +
         '<div class="tarjeta mb-2"><h2>Verificación en dos pasos (2FA)</h2><div id="mc-2fa-estado"><p class="pequeno sec">Revisando…</p></div></div>' +
         '<div class="tarjeta mb-2"><h2>Preferencias</h2><div class="dato"><span class="k">Idioma</span><span>Español (Panamá)</span></div><div class="dato"><span class="k">Apariencia</span><span>Colores editables en <a href="apariencia.html">Apariencia</a></span></div><div class="dato"><span class="k">Notificaciones</span><span class="sec">Disponibles en etapas siguientes</span></div></div>' +
         '<div class="barra-acciones"><button class="btn btn-peligro" id="mc-salir">Cerrar sesión</button></div>';
 
+      ACX.auth.captchaPreparar('captcha-pass');
       var inputFoto = U.qs('#mc-foto-in', cont);
       U.qs('#mc-foto', cont).addEventListener('click', function () { inputFoto.click(); });
       inputFoto.addEventListener('change', function () {
@@ -71,7 +73,7 @@
         if (n1.length < 8) { msg.innerHTML = '<div class="alerta alerta-peligro">La contraseña nueva debe tener al menos 8 caracteres.</div>'; return; }
         if (n1 !== n2) { msg.innerHTML = '<div class="alerta alerta-peligro">Las contraseñas nuevas no coinciden.</div>'; return; }
         try {
-          await ACX.auth.cambiarPasswordConActual(p.correo, actual, n1);
+          await ACX.auth.cambiarPasswordConActual(p.correo, actual, n1, 'captcha-pass');
           ACX.auditoria.registrar({ modulo: 'acceso', registro_id: p.id, accion: 'modificar', detalle: 'El usuario cambió su contraseña' });
           U.qs('#mc-actual', cont).value = ''; U.qs('#mc-nueva', cont).value = ''; U.qs('#mc-nueva2', cont).value = '';
           msg.innerHTML = '<div class="alerta alerta-exito">Contraseña actualizada. Se cerraron las sesiones en otros dispositivos.</div>';
