@@ -8,7 +8,8 @@
   const TABLAS = ['perfiles', 'academia', 'configuracion', 'categorias', 'metodos_pago', 'conceptos_pago', 'temas',
     'atletas', 'atletas_salud', 'atletas_pausas', 'atletas_duplicados', 'auditoria', 'copias',
     'pagos', 'becas', 'recordatorios', 'gastos', 'otros_ingresos', 'presupuestos', 'cierres_mensuales',
-    'temporadas', 'temporada_fases', 'horarios_entrenamiento', 'entrenamientos', 'asistencias', 'evaluaciones', 'partidos', 'partido_atletas'];
+    'temporadas', 'temporada_fases', 'horarios_entrenamiento', 'entrenamientos', 'asistencias', 'evaluaciones', 'partidos', 'partido_atletas',
+    'fondo_movimientos', 'eventos', 'patrocinadores', 'viajes', 'summer_camp', 'personal', 'implementos'];
   const PK = { configuracion: 'clave', atletas_salud: 'atleta_id' };
   const OP_DEFECTO = { perfiles: 'patch', auditoria: 'insert' };
 
@@ -263,7 +264,14 @@
     asistencias: ['id', 'entrenamiento_id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'categoria_id', 'fecha', 'estado', 'motivo', 'registrado_por', 'registrado_por_nombre', 'creado_el', 'actualizado_el'],
     evaluaciones: ['id', 'temporada_id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'categoria_id', 'fecha', 'posicion', 'nivel', 'fundamentos', 'pruebas', 'comentario', 'fortalezas', 'plan', 'evaluador_id', 'evaluador_nombre', 'creado_el', 'actualizado_el'],
     partidos: ['id', 'temporada_id', 'categoria_id', 'fecha', 'hora', 'rival', 'torneo', 'condicion', 'lugar', 'estado', 'sets_favor', 'sets_contra', 'parciales', 'motivo_suspension', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
-    partido_atletas: ['id', 'partido_id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'categoria_id', 'convocada', 'puntos', 'saques', 'aces', 'ataques', 'bloqueos', 'defensas', 'errores', 'creado_el', 'actualizado_el']
+    partido_atletas: ['id', 'partido_id', 'atleta_id', 'atleta_codigo', 'atleta_nombre', 'categoria_id', 'convocada', 'puntos', 'saques', 'aces', 'ataques', 'bloqueos', 'defensas', 'errores', 'creado_el', 'actualizado_el'],
+    fondo_movimientos: ['id', 'fecha', 'tipo', 'monto', 'motivo', 'nota', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    eventos: ['id', 'nombre', 'tipo', 'fecha', 'fecha_fin', 'lugar', 'categoria_id', 'descripcion', 'presupuesto', 'responsable', 'estado', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    patrocinadores: ['id', 'nombre', 'contacto', 'telefono', 'correo', 'tipo_aporte', 'monto', 'descripcion', 'inicio', 'vencimiento', 'estado', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    viajes: ['id', 'nombre', 'destino', 'fecha_salida', 'fecha_regreso', 'categoria_id', 'transporte', 'costo_por_atleta', 'descripcion', 'estado', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    summer_camp: ['id', 'nombre', 'edad', 'contacto', 'telefono', 'periodo', 'monto', 'pagado', 'estado', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    personal: ['id', 'nombre', 'cedula', 'cargo', 'telefono', 'correo', 'fecha_ingreso', 'honorario', 'estado', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el'],
+    implementos: ['id', 'nombre', 'tipo', 'cantidad', 'estado', 'ubicacion', 'fecha_compra', 'costo', 'notas', 'creado_por', 'creado_por_nombre', 'creado_el', 'actualizado_el']
   };
   function limpiarFila(tabla, row) {
     const cols = COLUMNAS[tabla];
@@ -338,6 +346,13 @@
       plan.push(['otros_ingresos', 'select=*&order=fecha.desc&limit=3000']);
       plan.push(['presupuestos', 'select=*']);
       plan.push(['cierres_mensuales', 'select=*&order=periodo.desc&limit=240']);
+      plan.push(['fondo_movimientos', 'select=*&order=fecha.desc&limit=3000']);
+      plan.push(['eventos', 'select=*&order=fecha.desc&limit=1000']);
+      plan.push(['patrocinadores', 'select=*&order=creado_el.desc&limit=1000']);
+      plan.push(['viajes', 'select=*&order=fecha_salida.desc&limit=1000']);
+      plan.push(['summer_camp', 'select=*&order=creado_el.desc&limit=3000']);
+      plan.push(['personal', 'select=*&order=creado_el.desc&limit=1000']);
+      plan.push(['implementos', 'select=*&order=creado_el.desc&limit=2000']);
     }
     const pendientesPorTabla = {};
     cola.forEach((q) => { (pendientesPorTabla[q.tabla] = pendientesPorTabla[q.tabla] || new Set()).add(claveFila(q.tabla, q.row)); });
