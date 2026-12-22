@@ -416,10 +416,30 @@
     return true;
   }
 
-  async function ponerNuevaPassword(token, nueva) {
-    await authFetch('/auth/v1/user', { method: 'PUT', token, body: { password: nueva } });
+  // Devuelve el factor TOTP verificado del usuario dueño del token de recuperación (o null)
+  async function factorRecuperacion(token) {
+    return factorVerificado(await listarFactores(token));
+  }
+
+  async function ponerNuevaPassword(token, nueva, verificacion) {
+    let t = token;
+    const factorId = verificacion && verificacion.factorId;
+    const codigo = String((verificacion && verificacion.codigo) || '').replace(/\s+/g, '');
+    if (factorId) {
+      // Con 2FA activo, Supabase exige una sesión verificada (aal2) para cambiar la contraseña
+      if (!/^\d{6}$/.test(codigo)) throw new Error('El código debe tener 6 dígitos.');
+      let d;
+      try { d = await elevarConCodigo(token, factorId, codigo); }
+      catch (e) {
+        if (e && e.sinRed) throw e;
+        throw new Error('Código incorrecto o vencido. Revisa tu aplicación de autenticación e inténtalo otra vez.');
+      }
+      if (!d || !d.access_token) throw new Error('No se pudo verificar el código. Pide un enlace nuevo.');
+      t = d.access_token;
+    }
+    await authFetch('/auth/v1/user', { method: 'PUT', token: t, body: { password: nueva } });
     // Cerrar todas las sesiones abiertas (incluida la de recuperación)
-    try { await authFetch('/rest/v1/rpc/revocar_mis_sesiones', { token, body: {} }); } catch (e) { /* la contraseña ya cambió */ }
+    try { await authFetch('/rest/v1/rpc/revocar_mis_sesiones', { token: t, body: {} }); } catch (e) { /* la contraseña ya cambió */ }
     guardarSesion(null);
   }
 
@@ -456,7 +476,7 @@
 
   ACX.auth = {
     sesion, guardarSesion, ensureFresh, perfil, traerPerfil, refrescarPerfilLocal, login, logout,
-    hayAdmin, registrarPrimerAdmin, recuperar, cambiarPasswordConActual, ponerNuevaPassword,
+    hayAdmin, registrarPrimerAdmin, recuperar, cambiarPasswordConActual, ponerNuevaPassword, factorRecuperacion,
     completarMFA, cancelarMFA, mfaEstado, mfaInscribir, mfaActivar, mfaDesactivar, listarFactores,
     captchaPreparar, captchaReset,
     cambiarMiPerfil, crearUsuario, actualizarUsuario, restablecerPassword, authFetch
