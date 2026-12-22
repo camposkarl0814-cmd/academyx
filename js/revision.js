@@ -32,8 +32,8 @@
 
       const total = sinAsistencia.length + sinActa.length + sinEvaluacion.length;
       const tarjeta = (et, val, nota, color) => '<div class="tarjeta"><div class="etiqueta">' + U.esc(et) + '</div><div class="valor" style="font-size:1.6rem' + (color ? ';color:' + color : '') + '">' + U.esc(String(val)) + '</div><small>' + U.esc(nota || '') + '</small></div>';
-      const bloque = (titulo, sub, filas, vacio, href, boton) => '<div class="tarjeta mb-2"><div class="fila entre envuelve mb-2"><div><h2 style="margin:0">' + U.esc(titulo) + '</h2><small>' + U.esc(sub) + '</small></div>' + (filas.length ? '<a class="btn btn-secundario btn-pequeno" href="' + href + '">' + U.esc(boton) + '</a>' : '') + '</div>' +
-        (filas.length
+      const bloque = (titulo, sub, filas, vacio, href, boton) => '<div class="tarjeta mb-2"><div class="fila entre envuelve mb-2"><div><h2 style="margin:0">' + U.esc(titulo) + '</h2><small>' + U.esc(sub) + '</small></div>' + (filas.html.length ? '<a class="btn btn-secundario btn-pequeno" href="' + href + '">' + U.esc(boton) + '</a>' : '') + '</div>' +
+        (filas.html.length
           ? '<div class="tabla-envoltura"><table class="tabla"><thead><tr>' + filas.tabla + '</tr></thead><tbody>' + filas.html.join('') + '</tbody></table></div>'
           : '<p class="sec">' + U.esc(vacio) + '</p>') + '</div>';
 
