@@ -21,6 +21,7 @@
         <p class="texto-centro pequeno mb-2">Escribe tu correo y te enviaremos un enlace para crear una contraseña nueva. Si no tienes correo configurado o no recibes el enlace, un administrador puede restablecer tu contraseña desde Usuarios.</p>
         <form id="form-recuperar">
           <div class="campo-grupo"><label for="correo">Correo electrónico</label><input class="campo" id="correo" type="email" required autocomplete="email"></div>
+          <div id="captcha-recuperar" class="mb-1"></div>
           <div id="rec-msg" class="alerta oculto"></div>
           <button class="btn btn-primario btn-bloque" id="btn-recuperar" type="submit">Enviar enlace</button>
         </form>
@@ -48,6 +49,7 @@
     (function () {
       var msg = document.getElementById('rec-msg');
       function mostrar(el, texto, tipo) { el.textContent = texto; el.className = 'alerta alerta-' + tipo; }
+      ACX.auth.captchaPreparar('captcha-recuperar');
       // Enlace de recuperación: Supabase devuelve los tokens en el hash (#access_token=...&type=recovery)
       var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
       var token = hash.get('access_token');
@@ -74,9 +76,12 @@
         var btn = document.getElementById('btn-recuperar'); btn.disabled = true;
         try {
           var correo = document.getElementById('correo').value.trim();
-          if (correo) await ACX.auth.recuperar(correo);
+          if (correo) await ACX.auth.recuperar(correo, 'captcha-recuperar');
           mostrar(msg, 'Si el correo está registrado, recibirás un enlace para crear tu contraseña nueva. Revisa también la carpeta de spam.', 'exito');
-        } catch (ex) { mostrar(msg, 'Si el correo está registrado, recibirás un enlace para crear tu contraseña nueva. Revisa también la carpeta de spam.', 'exito'); }
+        } catch (ex) {
+          if (ex && (ex.captcha || ex.code === 'captcha_failed')) mostrar(msg, ex.message || 'Completa la verificación e inténtalo otra vez.', 'peligro');
+          else mostrar(msg, 'Si el correo está registrado, recibirás un enlace para crear tu contraseña nueva. Revisa también la carpeta de spam.', 'exito');
+        }
         finally { btn.disabled = false; }
       });
     })();
