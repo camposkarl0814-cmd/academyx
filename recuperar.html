@@ -32,6 +32,11 @@
         <form id="form-nueva">
           <div class="campo-grupo"><label for="nueva">Contraseña nueva</label><input class="campo" id="nueva" type="password" required autocomplete="new-password"></div>
           <div class="campo-grupo"><label for="nueva2">Repetir contraseña</label><input class="campo" id="nueva2" type="password" required autocomplete="new-password"></div>
+          <div id="grupo-codigo-rec" class="campo-grupo oculto">
+            <label for="codigo-rec">Código de verificación (6 dígitos)</label>
+            <input class="campo" id="codigo-rec" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+            <p class="ayuda">Tu cuenta tiene verificación en dos pasos. Escribe el código de tu aplicación de autenticación.</p>
+          </div>
           <div id="nueva-msg" class="alerta oculto"></div>
           <button class="btn btn-primario btn-bloque" id="btn-nueva" type="submit">Guardar contraseña</button>
         </form>
@@ -56,18 +61,44 @@
       if (token && (hash.get('type') === 'recovery' || hash.get('type') === 'signup')) {
         document.getElementById('bloque-pedir').classList.add('oculto');
         document.getElementById('bloque-nueva').classList.remove('oculto');
+        var m = document.getElementById('nueva-msg');
+        var btnNueva = document.getElementById('btn-nueva');
+        var factorRec = null;
+        var estadoFactor = 'revisando';
+        // Si la cuenta tiene 2FA activo, pedir el código antes de guardar la contraseña
+        function revisarFactor() {
+          estadoFactor = 'revisando';
+          return ACX.auth.factorRecuperacion(token).then(function (factor) {
+            estadoFactor = 'listo';
+            if (factor) {
+              factorRec = factor;
+              document.getElementById('grupo-codigo-rec').classList.remove('oculto');
+              m.classList.add('oculto');
+            }
+          }).catch(function (ex) {
+            if (ex && ex.sinRed) { estadoFactor = 'error-red'; mostrar(m, 'Sin conexión con la nube. Revisa tu internet e inténtalo otra vez.', 'peligro'); }
+            else { estadoFactor = 'vencido'; mostrar(m, 'El enlace venció o ya se usó. Pide un enlace nuevo.', 'peligro'); }
+          });
+        }
+        revisarFactor();
         document.getElementById('form-nueva').addEventListener('submit', async function (e) {
           e.preventDefault();
-          var m = document.getElementById('nueva-msg');
+          if (estadoFactor === 'revisando') { mostrar(m, 'Espera un momento e inténtalo otra vez.', 'peligro'); return; }
+          if (estadoFactor === 'error-red') { await revisarFactor(); if (estadoFactor !== 'listo') return; }
+          if (estadoFactor === 'vencido') { mostrar(m, 'El enlace venció o ya se usó. Pide un enlace nuevo.', 'peligro'); return; }
           var p1 = document.getElementById('nueva').value, p2 = document.getElementById('nueva2').value;
           if (p1.length < 8) { mostrar(m, 'La contraseña debe tener al menos 8 caracteres.', 'peligro'); return; }
           if (p1 !== p2) { mostrar(m, 'Las contraseñas no coinciden.', 'peligro'); return; }
+          var codigo = document.getElementById('codigo-rec').value.replace(/\s+/g, '');
+          if (factorRec && !/^\d{6}$/.test(codigo)) { mostrar(m, 'Escribe el código de 6 dígitos de tu aplicación de autenticación.', 'peligro'); return; }
+          btnNueva.disabled = true;
           try {
-            await ACX.auth.ponerNuevaPassword(token, p1);
+            await ACX.auth.ponerNuevaPassword(token, p1, factorRec ? { factorId: factorRec.id, codigo: codigo } : null);
             mostrar(m, 'Contraseña actualizada. Se cerraron las sesiones abiertas. Ya puedes iniciar sesión.', 'exito');
             history.replaceState(null, '', 'recuperar.html');
             setTimeout(function () { location.href = 'entrar.html'; }, 1500);
           } catch (ex) { mostrar(m, ex.message || 'No se pudo cambiar la contraseña. Pide un enlace nuevo.', 'peligro'); }
+          finally { btnNueva.disabled = false; }
         });
         return;
       }
