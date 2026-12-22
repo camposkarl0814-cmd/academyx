@@ -1,5 +1,5 @@
 // AcademyX · Service Worker: guarda la app en el dispositivo para usarla sin internet
-const CACHE = 'academix-etapa5-v2';
+const CACHE = 'academix-etapa5-v3';
 
 const PRECACHE = [
   'index.html', 'entrar.html', 'crear-cuenta.html', 'recuperar.html', 'configurar-perfil.html',
