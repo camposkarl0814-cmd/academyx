@@ -40,6 +40,7 @@
           </div>
           <button class="btn btn-secundario btn-bloque mt-1" id="btn-volver" type="button">Volver</button>
         </div>
+        <div id="captcha-grupo" class="mb-1"><div id="captcha-login"></div></div>
         <div id="login-error" class="alerta alerta-peligro oculto"></div>
         <button class="btn btn-primario btn-bloque mt-1" id="btn-entrar" type="submit">Entrar</button>
       </form>
@@ -66,12 +67,14 @@
       });
       var err = document.getElementById('login-error'), btn = document.getElementById('btn-entrar');
       var enMFA = false;
+      ACX.auth.captchaPreparar('captcha-login');
       function mostrarError(m) { err.textContent = m; err.classList.remove('oculto'); }
       function volverAPassword() {
         enMFA = false; ACX.auth.cancelarMFA();
         document.getElementById('grupo-pass').classList.remove('oculto');
         document.getElementById('grupo-codigo').classList.add('oculto');
         document.getElementById('btn-volver').classList.add('oculto');
+        document.getElementById('captcha-grupo').classList.remove('oculto');
         btn.disabled = false; btn.textContent = 'Entrar'; err.classList.add('oculto');
       }
       document.getElementById('btn-volver').addEventListener('click', volverAPassword);
@@ -82,13 +85,14 @@
         try {
           var perfil;
           if (enMFA) perfil = await ACX.auth.completarMFA(document.getElementById('codigo').value);
-          else perfil = await ACX.auth.login(document.getElementById('usuario').value.trim(), document.getElementById('password').value);
+          else perfil = await ACX.auth.login(document.getElementById('usuario').value.trim(), document.getElementById('password').value, 'captcha-login');
           if (perfil && perfil.rol === 'admin' && !ACX.store.config('wizard_completado', false)) location.href = 'configurar-perfil.html';
           else location.href = 'panel.html';
         } catch (ex) {
           if (ex && ex.mfaRequerido && !enMFA) {
             enMFA = true;
             document.getElementById('grupo-pass').classList.add('oculto');
+            document.getElementById('captcha-grupo').classList.add('oculto');
             document.getElementById('grupo-codigo').classList.remove('oculto');
             document.getElementById('btn-volver').classList.remove('oculto');
             document.getElementById('codigo').value = '';
